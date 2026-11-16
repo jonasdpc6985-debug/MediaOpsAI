@@ -5,8 +5,10 @@ function key(): Buffer {
   const k = process.env.ENCRYPTION_KEY;
   if (!k) throw new Error("ENCRYPTION_KEY não configurada. Veja .env.example.");
   const buf = Buffer.from(k, "base64");
-  if (buf.length !== 32) throw new Error("ENCRYPTION_KEY precisa ter 32 bytes em base64.");
-  return buf;
+  if (buf.length === 32 && /^[A-Za-z0-9+/]+=*$/.test(k)) return buf;
+  // Aceita qualquer segredo longo (ex.: gerado pelo Render) derivando 32 bytes via SHA-256.
+  if (k.length < 32) throw new Error("ENCRYPTION_KEY muito curta (mínimo 32 caracteres).");
+  return crypto.createHash("sha256").update(k, "utf8").digest();
 }
 
 export function encrypt(plain: string): string {
