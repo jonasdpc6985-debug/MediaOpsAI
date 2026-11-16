@@ -65,10 +65,10 @@ export default async function Overview() {
               : run.status === "failed" ? <><AlertTriangle className="h-4 w-4 text-red-500" />Última rotina falhou ({fmtDateTime(run.startedAt, st.timezone)}): {run.error}</>
               : <><CheckCircle2 className="h-4 w-4 text-emerald-500" />Análise concluída em {fmtDateTime(run.finishedAt, st.timezone)}{!isToday && <Badge tone="amber">resumo de outro dia — ainda não atualizado hoje</Badge>}</>}
           </span>) : `A rotina automática começa às ${st.routineTime} (${st.timezone}).`}
-        actions={<RunRoutineButton />}
+        actions={<div data-tour="run-routine"><RunRoutineButton /></div>}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+      <div data-tour="stats" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
         <Stat label="Contas monitoradas" value={rows.length} hint={`${rows.filter((r) => r.account.lastSyncError).length} com falha de coleta`} />
         <Stat label="Contas com atenção" value={issues} tone={issues ? "red" : "green"} hint="problemas abertos (média ou maior)" />
         <Stat label="Tarefas abertas (ClickUp)" value={status("clickup") === "connected" ? openTasks : "—"} hint={status("clickup") === "connected" ? "atribuídas a você" : "ClickUp não conectado"} />
@@ -76,7 +76,7 @@ export default async function Overview() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-5">
-        <Card className="xl:col-span-3" title={s ? `Resumo das ${s.localTime}` : "Resumo do dia"} actions={s?.hasDemoData ? <DemoBadge /> : null}>
+        <Card data-tour="summary" className="xl:col-span-3" title={s ? `Resumo das ${s.localTime}` : "Resumo do dia"} actions={s?.hasDemoData ? <DemoBadge /> : null}>
           {!s ? (
             <p className="text-sm text-ink-soft">Nenhum resumo gerado ainda. Clique em <b>Executar rotina agora</b> ou aguarde {st.routineTime}.</p>
           ) : (

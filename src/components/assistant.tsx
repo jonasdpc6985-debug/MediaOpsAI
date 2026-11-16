@@ -15,7 +15,7 @@ export function Assistant({ clients, aiReady }: { clients: { id: string; name: s
   const rerun = (mode: string) => { if (!formRef.current || !r) return; modeRef.current!.value = mode; prevRef.current!.value = r.clientReply; formRef.current.requestSubmit(); };
   return (
     <div className="grid gap-6 xl:grid-cols-5">
-      <form ref={formRef} action={a} className="card p-5 xl:col-span-2 space-y-4 h-fit">
+      <form ref={formRef} action={a} data-tour="assistant" className="card p-5 xl:col-span-2 space-y-4 h-fit">
         <input ref={modeRef} type="hidden" name="mode" defaultValue="default" />
         <input ref={prevRef} type="hidden" name="previous" defaultValue="" />
         <div><label className="label">1. Cliente</label><select name="clientId" className="input" required defaultValue="">

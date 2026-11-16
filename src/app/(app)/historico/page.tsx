@@ -31,7 +31,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
       <div className="mb-4 flex gap-2">{[["", "Tudo"], ["system", "Sistema"], ["user", "Você"], ["external", "Externo"]].map(([k, l]) => (
         <Link key={k} href={k ? `?actor=${k}` : "?"} className={clsx("rounded-lg px-3 py-1.5 text-sm", (sp.actor ?? "") === k ? "bg-brand-500 text-white" : "bg-white border border-surface-line text-ink-soft")}>{l}</Link>))}</div>
       <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2" pad={false}>
+        <Card data-tour="history" className="xl:col-span-2" pad={false}>
           {rows.length === 0 ? <Empty title="Sem atividades ainda" /> : (
             <table className="w-full"><thead><tr>{["Quando", "Origem", "Ação", "Cliente", "Detalhes"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>{rows.map(({ l, c }) => (

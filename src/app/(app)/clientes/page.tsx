@@ -15,7 +15,7 @@ export default async function Clients() {
   }).from(schema.clients).where(eq(schema.clients.userId, u.id)).orderBy(schema.clients.name);
   return (
     <>
-      <PageHeader title="Clientes e Playbooks" subtitle="Nomes oficiais e apelidos são usados para reconhecer o cliente nas tarefas do ClickUp." actions={<Link href="/clientes/novo" className="btn-primary"><Plus className="h-4 w-4" />Novo cliente</Link>} />
+      <PageHeader title="Clientes e Playbooks" subtitle="Nomes oficiais e apelidos são usados para reconhecer o cliente nas tarefas do ClickUp." actions={<Link data-tour="new-client" href="/clientes/novo" className="btn-primary"><Plus className="h-4 w-4" />Novo cliente</Link>} />
       {cs.length === 0 ? <Card><Empty icon={<Users className="h-8 w-8" />} title="Nenhum cliente cadastrado"><Link href="/clientes/novo" className="link">Cadastre o primeiro cliente</Link>.</Empty></Card> : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cs.map(({ c, accounts, issues }) => (

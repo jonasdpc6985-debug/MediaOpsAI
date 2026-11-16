@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import {
   LayoutDashboard, Megaphone, ShieldCheck, ListChecks, Map, Palette, FileBarChart, Radar, MessageSquareText,
-  Users, Plug, Settings, History,
+  Users, Plug, Settings, History, LifeBuoy,
 } from "lucide-react";
 
 export const NAV = [
@@ -26,7 +26,7 @@ export const NAV = [
 export function Sidebar({ badges }: { badges: Record<string, number> }) {
   const path = usePathname();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-surface-line bg-white lg:flex">
+    <aside data-tour="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-surface-line bg-white lg:flex">
       <div className="flex h-16 items-center gap-2.5 px-5 border-b border-surface-line">
         <div className="grid h-8 w-8 place-items-center rounded-lg bg-brand-500 text-white text-sm font-bold">M</div>
         <div className="leading-tight">
@@ -50,6 +50,11 @@ export function Sidebar({ badges }: { badges: Record<string, number> }) {
           );
         })}
       </nav>
+      <div className="border-t border-surface-line p-3">
+        <Link href="/ajuda" className={clsx("flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px]", path.startsWith("/ajuda") ? "bg-brand-50 text-brand-700 font-medium" : "text-ink-soft hover:bg-surface-alt")}>
+          <LifeBuoy className="h-[18px] w-[18px] text-ink-mute" strokeWidth={1.75} />Como usar
+        </Link>
+      </div>
     </aside>
   );
 }

@@ -32,12 +32,12 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const name = (id: string | null) => clients.find((c) => c.id === id)?.name;
 
   if (cu?.status !== "connected") return (
-    <><PageHeader title="Minhas Tarefas" /><Card><Empty icon={<ListChecks className="h-8 w-8" />} title="ClickUp não conectado">Conecte em <Link className="link" href="/integracoes">Integrações</Link> com seu token pessoal. O sistema lê apenas tarefas atribuídas ao seu ID de usuário.</Empty></Card></>
+    <><PageHeader title="Minhas Tarefas" /><Card data-tour="tasks"><Empty icon={<ListChecks className="h-8 w-8" />} title="ClickUp não conectado">Conecte em <Link className="link" href="/integracoes">Integrações</Link> com seu token pessoal. O sistema lê apenas tarefas atribuídas ao seu ID de usuário.</Empty></Card></>
   );
   return (
     <>
       <PageHeader title="Minhas Tarefas" subtitle={`Tarefas abertas atribuídas a ${(cu.meta as any).username ?? "você"} · última leitura ${fmtDateTime((cu.meta as any).lastPollAt, st.timezone)}`} actions={<SyncClickupButton />} />
-      <div className="mb-5 flex gap-2">
+      <div data-tour="tasks" className="mb-5 flex gap-2">
         {[["minhas", "Atribuídas a mim"], ["sistema", "Criadas pelo sistema"]].map(([k, l]) => (
           <Link key={k} href={`?view=${k}`} className={clsx("rounded-lg px-3 py-1.5 text-sm", view === k ? "bg-brand-500 text-white" : "bg-white border border-surface-line text-ink-soft")}>{l}</Link>))}
       </div>

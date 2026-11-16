@@ -14,7 +14,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Configurações" />
-      <Card><SettingsForm s={s} /></Card>
+      <Card data-tour="settings"><SettingsForm s={s} /></Card>
       <Card className="mt-6" title="Dados de demonstração">
         <p className="text-sm text-ink-soft">{demo ? `${demo} cliente(s) fictício(s) carregado(s), marcados como DEMONSTRAÇÃO.` : "Nenhum dado de demonstração carregado."}</p>
         <div className="mt-3 flex gap-2">

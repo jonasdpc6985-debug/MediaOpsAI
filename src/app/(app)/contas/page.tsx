@@ -24,7 +24,7 @@ export default async function Accounts() {
   return (
     <>
       <PageHeader title="Contas de Anúncios" subtitle={`${rows.length} contas monitoradas · métricas dos últimos 7 dias completos`} actions={<SyncAccountsButton />} />
-      <Card pad={false}>
+      <Card data-tour="accounts" pad={false}>
         {rows.length === 0 ? <Empty title="Nenhuma conta cadastrada">Adicione abaixo ou importe da Meta após conectar a integração.</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full">

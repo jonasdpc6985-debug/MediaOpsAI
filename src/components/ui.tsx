@@ -13,9 +13,9 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Card({ title, actions, children, className, pad = true }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
+export function Card({ title, actions, children, className, pad = true, ...rest }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean; "data-tour"?: string }) {
   return (
-    <section className={clsx("card", className)}>
+    <section className={clsx("card", className)} data-tour={rest["data-tour"]}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-surface-line">
           <h2 className="text-sm font-semibold text-ink">{title}</h2>

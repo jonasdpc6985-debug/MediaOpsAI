@@ -4,6 +4,7 @@ import { Bell, Search, LogOut } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { Sidebar, MobileNav } from "@/components/sidebar";
+import { Tour, TourButton } from "@/components/tour";
 import { logoutAction, markNotificationsReadAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +27,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar badges={{ "/auditoria": findings + approvals, "/tarefas": tasks }} />
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-surface-line bg-white/90 backdrop-blur px-6">
-          <form action="/busca" className="relative flex-1 max-w-xl">
+          <form action="/busca" data-tour="search" className="relative flex-1 max-w-xl">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-mute" />
             <input name="q" placeholder="Buscar cliente, tarefa, campanha, diagnóstico…" className="input pl-9 bg-surface-alt border-transparent focus:bg-white" />
           </form>
-          <details className="relative">
+          <TourButton />
+          <details data-tour="bell" className="relative">
             <summary className="list-none cursor-pointer relative grid h-9 w-9 place-items-center rounded-lg hover:bg-surface-alt" aria-label="Notificações">
               <Bell className="h-[18px] w-[18px] text-ink-soft" strokeWidth={1.75} />
               {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-[18px] text-white">{unread > 99 ? "99+" : unread}</span>}
@@ -63,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </header>
         <MobileNav />
         <main className="mx-auto max-w-[1400px] px-6 py-7">{children}</main>
+        <Tour />
       </div>
     </div>
   );

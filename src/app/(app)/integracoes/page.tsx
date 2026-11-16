@@ -45,7 +45,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
       {sp.ok && <p className="mb-4 text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">Integração {sp.ok} conectada.</p>}
       {sp.erro && <p className="mb-4 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{sp.erro}</p>}
       {!envOk.enc && <p className="mb-4 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2">ENCRYPTION_KEY não configurada — nenhuma integração pode ser salva. Veja o README.</p>}
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div data-tour="integrations" className="grid gap-6 xl:grid-cols-2">
         <Card>
           <Head p="meta" title="Meta Marketing API" desc="Leitura de métricas, status, reprovações e pagamentos; alterações só com aprovação." />
           {m?.status === "connected" ? <p className="mt-3 text-sm text-ink-soft">Conectado como <b>{mm.name}</b> · {mm.accounts} conta(s) acessíveis · testado {fmtDateTime(m.lastTestedAt, st.timezone)}</p>

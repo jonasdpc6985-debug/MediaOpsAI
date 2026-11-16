@@ -37,7 +37,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageHeader title="Auditoria Inteligente" subtitle="Cada diagnóstico traz evidências, grau de confiança e risco. Ações de impacto passam por aprovação." actions={<SyncAccountsButton />} />
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      <div data-tour="audit-tabs" className="mb-5 flex flex-wrap items-center gap-2">
         {[["abertos", "Problemas abertos"], ["aprovacoes", `Aprovações${pendingCount ? ` (${pendingCount})` : ""}`], ["resolvidos", "Resolvidos/dispensados"]].map(([k, l]) => (
           <Link key={k} href={`?tab=${k}`} className={clsx("rounded-lg px-3 py-1.5 text-sm", tab === k ? "bg-brand-500 text-white" : "bg-white border border-surface-line text-ink-soft hover:bg-surface-alt")}>{l}</Link>
         ))}
@@ -54,8 +54,8 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
 
       {tab !== "aprovacoes" && (fs.length === 0 ? <Card><Empty icon={<ShieldCheck className="h-8 w-8" />} title={tab === "abertos" ? "Nenhum problema aberto" : "Nada aqui ainda"}>A auditoria roda na rotina diária e ao atualizar as contas.</Empty></Card> : (
         <div className="space-y-3">
-          {fs.map((f) => (
-            <article key={f.id} id={f.id} className={clsx("card p-5", sp.f === f.id && "ring-2 ring-brand-200")}>
+          {fs.map((f, idx) => (
+            <article key={f.id} id={f.id} data-tour={idx === 0 ? "finding" : undefined} className={clsx("card p-5", sp.f === f.id && "ring-2 ring-brand-200")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2"><SeverityBadge s={f.severity} /><span className="text-sm font-semibold">{nameC(f.clientId)}</span><span className="text-xs text-ink-mute">· {nameA(f.adAccountId)}</span>{f.isDemo && <DemoBadge />}</div>
