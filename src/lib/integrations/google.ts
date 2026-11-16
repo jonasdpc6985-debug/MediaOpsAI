@@ -1,7 +1,7 @@
 /** Google OAuth (Ads + Drive), Google Ads API (REST/GAQL) e Google Drive API. */
 import { http } from "./http";
 
-const ADS_V = () => process.env.GOOGLE_ADS_API_VERSION || "v22";
+const ADS_V = () => process.env.GOOGLE_ADS_API_VERSION || "v23";
 export const GOOGLE_SCOPES = ["https://www.googleapis.com/auth/adwords", "https://www.googleapis.com/auth/drive.readonly", "openid", "email"];
 
 export function authUrl(state: string, redirectUri: string) {
@@ -36,11 +36,14 @@ export async function accessToken(refreshToken: string) {
 }
 
 const cid = (id: string) => id.replace(/-/g, "");
+// Developer tokens foram descontinuados pelo Google em 09/2026; header vazio causa erro 400. Só envia se definido.
+const devHeader = (): Record<string, string> =>
+  process.env.GOOGLE_ADS_DEVELOPER_TOKEN ? { "developer-token": process.env.GOOGLE_ADS_DEVELOPER_TOKEN } : {};
 
 async function gaql<T = any>(refreshToken: string, customerId: string, query: string, loginCustomerId?: string): Promise<T[]> {
   const token = await accessToken(refreshToken);
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`, "developer-token": process.env.GOOGLE_ADS_DEVELOPER_TOKEN ?? "", "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`, ...devHeader(), "Content-Type": "application/json",
   };
   if (loginCustomerId) headers["login-customer-id"] = cid(loginCustomerId);
   const chunks = await http<{ results?: T[] }[]>("Google Ads", `https://googleads.googleapis.com/${ADS_V()}/customers/${cid(customerId)}/googleAds:searchStream`, {
@@ -52,7 +55,7 @@ async function gaql<T = any>(refreshToken: string, customerId: string, query: st
 export async function listAccessibleCustomers(refreshToken: string) {
   const token = await accessToken(refreshToken);
   const r = await http<{ resourceNames: string[] }>("Google Ads", `https://googleads.googleapis.com/${ADS_V()}/customers:listAccessibleCustomers`, {
-    headers: { Authorization: `Bearer ${token}`, "developer-token": process.env.GOOGLE_ADS_DEVELOPER_TOKEN ?? "" },
+    headers: { Authorization: `Bearer ${token}`, ...devHeader() },
   });
   return r.resourceNames.map((n) => n.split("/")[1]);
 }
