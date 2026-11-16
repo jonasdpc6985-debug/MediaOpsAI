@@ -5,6 +5,7 @@ import { getDb, schema } from "@/db";
 import { SESSION_COOKIE, verifySession } from "./session";
 
 export async function currentUserId(): Promise<string | null> {
+  await getDb(); // garante que as chaves geradas automaticamente já foram carregadas
   const c = await cookies();
   return verifySession(c.get(SESSION_COOKIE)?.value);
 }

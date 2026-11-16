@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
 const PUBLIC = ["/login", "/setup", "/api/webhooks", "/api/cron", "/api/health"];
+const SESSION_COOKIE = "mo_session";
 
-export async function middleware(req: NextRequest) {
+/** Barreira rápida: sem cookie de sessão → login. A assinatura é verificada no servidor (requireUser). */
+export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next();
-  const uid = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!uid) {
+  if (!req.cookies.get(SESSION_COOKIE)?.value) {
     const url = req.nextUrl.clone(); url.pathname = "/login"; url.search = "";
     return NextResponse.redirect(url);
   }
