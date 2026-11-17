@@ -9,6 +9,7 @@ import { runAudit } from "./audit-run";
 import { syncClickup, tasksSince } from "./clickup-sync";
 import { createTaskForFinding } from "./task-creator";
 import { requestApproval } from "./approvals";
+import { runTrackingChecks } from "./tracking";
 
 async function claim(userId: string, kind: string, runKey: string, force: boolean) {
   const raw = await getRaw();
@@ -30,6 +31,8 @@ export async function runDailyRoutine(userId: string, opts: { force?: boolean } 
     const sync = await syncAll(userId, st.timezone);
     const audit = await runAudit(userId);
     const cu = await syncClickup(userId);
+    // Rastreamento (Fase 6): falha aqui não derruba a rotina.
+    await runTrackingChecks(userId).catch((e) => logActivity({ userId, actor: "system", action: "tracking.failed", details: { error: String(e) } }));
     const since = prev?.startedAt ?? new Date(Date.now() - 24 * 3600e3);
     const newTasks = cu.status === "ok" ? (await tasksSince(userId, since)).length : 0;
 

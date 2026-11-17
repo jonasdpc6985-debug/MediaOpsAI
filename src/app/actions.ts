@@ -387,3 +387,60 @@ export async function markNotificationsReadAction() {
   await raw.query(`UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL`, [u.id]);
   revalidatePath("/", "layout");
 }
+
+// ---------- Rastreamento (Fase 6) ----------
+const idList = (v: string | null, re: RegExp) => (v ?? "").split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter((s) => re.test(s));
+
+export async function addTrackedPageAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireUser();
+  try {
+    const { addPage, checkPage } = await import("@/lib/services/tracking");
+    const kind = str(fd, "kind") === "site" ? "site" : "lp";
+    const expected = {
+      metaPixelIds: idList(str(fd, "metaPixelIds"), /^\d{10,20}$/),
+      ga4Ids: idList(str(fd, "ga4Ids"), /^G-[A-Z0-9]{6,12}$/),
+      googleAdsIds: idList(str(fd, "googleAdsIds"), /^AW-\d{6,12}$/),
+      gtmIds: idList(str(fd, "gtmIds"), /^GTM-[A-Z0-9]{4,10}$/),
+    };
+    const page = await addPage(u.id, { clientId: str(fd, "clientId") ?? "", url: str(fd, "url") ?? "", label: str(fd, "label"), kind, expected });
+    await logActivity({ userId: u.id, actor: "user", action: "tracking.page_added", clientId: page.clientId, details: { url: page.url } });
+    const r = await checkPage(u.id, page.id);
+    revalidatePath("/rastreamento");
+    return { ok: true, message: `Página adicionada e verificada: nota ${r.score}/100, ${r.issues.length} ponto(s) de atenção.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function checkTrackedPageAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireUser();
+  try {
+    const { checkPage, runTrackingChecks } = await import("@/lib/services/tracking");
+    const id = str(fd, "pageId");
+    if (id) {
+      const r = await checkPage(u.id, id);
+      revalidatePath("/rastreamento");
+      return { ok: true, message: `Verificado: nota ${r.score}/100, ${r.issues.length} ponto(s) de atenção.` };
+    }
+    const res = await runTrackingChecks(u.id);
+    revalidatePath("/rastreamento");
+    const bad = res.filter((r) => r.worst === "critical" || r.worst === "high").length;
+    return { ok: true, message: `${res.length} página(s) verificada(s); ${bad} com problema urgente ou alto.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function importTrackedPagesAction(_: ActionState): Promise<ActionState> {
+  const u = await requireUser();
+  try {
+    const { importFromClients } = await import("@/lib/services/tracking");
+    const n = await importFromClients(u.id);
+    revalidatePath("/rastreamento");
+    return { ok: true, message: n ? `${n} página(s) importada(s) do cadastro de clientes. Clique em “Verificar todas”.` : "Nenhuma página nova: cadastre site/landing pages nos clientes ou adicione abaixo." };
+  } catch (e) { return fail(e); }
+}
+
+export async function removeTrackedPageAction(fd: FormData) {
+  const u = await requireUser();
+  const db = await getDb();
+  const id = str(fd, "pageId");
+  if (id) await db.delete(schema.trackedPages).where(and(eq(schema.trackedPages.id, id), eq(schema.trackedPages.userId, u.id)));
+  revalidatePath("/rastreamento");
+}

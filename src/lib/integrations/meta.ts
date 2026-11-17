@@ -93,6 +93,17 @@ export async function dailyInsights(token: string, accountId: string, since: str
   }));
 }
 
+/** Pixels (conjuntos de dados) vinculados a uma conta de anúncios. */
+export async function adAccountPixels(token: string, accountId: string) {
+  return paged<{ id: string; name: string }>(url(`${actId(accountId)}/adspixels`, token, { fields: "id,name", limit: 50 }));
+}
+
+/** Saúde de um pixel: último disparo e disponibilidade (requer acesso ao pixel). */
+export async function pixelHealth(token: string, pixelId: string) {
+  return http<{ id: string; name?: string; last_fired_time?: string; is_unavailable?: boolean }>(
+    P, url(pixelId, token, { fields: "id,name,last_fired_time,is_unavailable" }), { retries: 1, timeoutMs: 15000 });
+}
+
 /** Ações que exigem aprovação prévia. Orçamento em unidades da moeda (convertido para centavos). */
 export async function updateCampaign(token: string, campaignId: string, patch: { status?: "ACTIVE" | "PAUSED"; dailyBudget?: number }) {
   const body = new URLSearchParams();

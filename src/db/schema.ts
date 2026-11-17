@@ -245,6 +245,40 @@ export const assistantAnswers = pgTable("assistant_answers", {
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
+export const trackedPages = pgTable("tracked_pages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  url: text("url").notNull(),
+  label: text("label"),
+  kind: text("kind").$type<import("@/lib/domain/tracking").PageKind>().notNull().default("lp"),
+  expected: jsonb("expected").$type<import("@/lib/domain/tracking").Expected>().notNull().default({}),
+  active: boolean("active").notNull().default(true),
+  lastCheckedAt: ts("last_checked_at"),
+  lastScore: integer("last_score"),
+  lastSeverity: text("last_severity"),
+  lastIssueCount: integer("last_issue_count"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const trackingChecks = pgTable("tracking_checks", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  pageId: uuid("page_id").notNull(),
+  checkedAt: ts("checked_at").notNull().defaultNow(),
+  httpStatus: integer("http_status"),
+  finalUrl: text("final_url"),
+  loadMs: integer("load_ms"),
+  error: text("error"),
+  detected: jsonb("detected").$type<import("@/lib/domain/tracking").Merged | null>(),
+  containers: jsonb("containers").$type<import("@/lib/domain/tracking").GtmContainer[]>().notNull().default([]),
+  pixels: jsonb("pixels").$type<import("@/lib/domain/tracking").PixelHealth[]>().notNull().default([]),
+  issues: jsonb("issues").$type<import("@/lib/domain/tracking").Issue[]>().notNull().default([]),
+  checklist: jsonb("checklist").$type<import("@/lib/domain/tracking").ChecklistItem[]>().notNull().default([]),
+  score: integer("score").notNull().default(0),
+});
+
+export type TrackedPage = typeof trackedPages.$inferSelect;
+export type TrackingCheck = typeof trackingChecks.$inferSelect;
 export type Client = typeof clients.$inferSelect;
 export type AdAccount = typeof adAccounts.$inferSelect;
 export type MetricRow = typeof metricsDaily.$inferSelect;

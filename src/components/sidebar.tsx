@@ -15,7 +15,7 @@ export const NAV = [
   { href: "/planos", label: "Planos de Mídia", icon: Map, phase: 4 },
   { href: "/criativos", label: "Criativos e Copys", icon: Palette, phase: 4 },
   { href: "/relatorios", label: "Relatórios", icon: FileBarChart, phase: 5 },
-  { href: "/rastreamento", label: "Rastreamento", icon: Radar, phase: 6 },
+  { href: "/rastreamento", label: "Rastreamento", icon: Radar },
   { href: "/assistente", label: "Assistente de Clientes", icon: MessageSquareText },
   { href: "/clientes", label: "Clientes e Playbooks", icon: Users },
   { href: "/integracoes", label: "Integrações", icon: Plug },
