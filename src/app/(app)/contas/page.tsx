@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { accountOverview } from "@/lib/services/queries";
 import { getCreds } from "@/lib/integrations/store";
 import * as meta from "@/lib/integrations/meta";
-import { Card, PageHeader, Badge, DemoBadge, Empty, SeverityBadge, fmtMoney, fmtNum, timeAgo } from "@/components/ui";
+import { Card, PageHeader, Badge, DemoBadge, Empty, SeverityBadge, fmtMoney, fmtNum, timeAgo, ScoreRing, TrafficLight } from "@/components/ui";
 import { AccountForm, MetaImportForm } from "@/components/account-form";
 import { SyncAccountsButton } from "@/components/buttons";
 
@@ -28,7 +28,7 @@ export default async function Accounts() {
         {rows.length === 0 ? <Empty title="Nenhuma conta cadastrada">Adicione abaixo ou importe da Meta após conectar a integração.</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead><tr>{["Cliente / conta", "Plataforma", "Investimento 7d", "Resultados 7d", "Custo / ROAS", "Meta", "CTR link", "Situação", "Coleta"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+              <thead><tr>{["Cliente / conta", "Plataforma", "Investimento 7d", "Resultados 7d", "Custo / ROAS", "Meta", "CTR link", "Saúde", "Situação", "Coleta"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>
                 {rows.map((r) => {
                   const cur = r.account.currency ?? "BRL";
@@ -44,6 +44,7 @@ export default async function Accounts() {
                       <td className={`td ${bad ? "text-red-600 font-medium" : ""}`}>{metric} <span className="text-xs text-ink-mute">{g === "ROAS" ? "ROAS" : r.costLabel}</span></td>
                       <td className="td text-ink-soft">{g ? `${g} ${g === "ROAS" ? r.account.goalValue : fmtMoney(r.account.goalValue, cur)}` : "—"}</td>
                       <td className="td">{r.ctr7 != null ? `${(r.ctr7 * 100).toFixed(2)}%` : "—"}</td>
+                      <td className="td"><span className="inline-flex items-center gap-2"><ScoreRing score={r.health.score} band={r.health.band} size={30} /><TrafficLight band={r.health.band} /></span></td>
                       <td className="td">{r.worst ? <SeverityBadge s={r.worst} /> : <Badge tone="green">OK</Badge>}{r.openIssues > 1 && <span className="ml-1 text-xs text-ink-mute">+{r.openIssues - 1}</span>}</td>
                       <td className="td text-xs">{r.account.lastSyncError ? <span className="text-red-600" title={r.account.lastSyncError}>falhou</span> : <span className="text-ink-soft">{timeAgo(r.account.lastSyncAt)}</span>}</td>
                     </tr>

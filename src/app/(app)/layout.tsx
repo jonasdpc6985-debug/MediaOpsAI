@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen">
       <Sidebar badges={{ "/auditoria": findings + approvals, "/tarefas": tasks }} />
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-surface-line bg-white/90 backdrop-blur px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-black/[0.06] glass px-6">
           <form action="/busca" data-tour="search" className="relative flex-1 max-w-xl">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-mute" />
             <input name="q" placeholder="Buscar cliente, tarefa, campanha, diagnóstico…" className="input pl-9 bg-surface-alt border-transparent focus:bg-white" />

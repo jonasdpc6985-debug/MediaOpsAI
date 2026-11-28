@@ -5,12 +5,12 @@ export default {
     extend: {
       colors: {
         brand: { 50: "#EAF3FC", 100: "#D3E6F8", 200: "#A6CCF1", 500: "#0062C6", 600: "#0057B0", 700: "#004A96" },
-        ink: { DEFAULT: "#1F2933", soft: "#52606D", mute: "#8A94A0" },
-        surface: { DEFAULT: "#FFFFFF", alt: "#F5F7FA", line: "#E4E8EE" },
+        ink: { DEFAULT: "#1D1D1F", soft: "#6E6E73", mute: "#8E8E93" },
+        surface: { DEFAULT: "#FFFFFF", alt: "#F5F5F7", line: "#E8E8ED" },
       },
-      fontFamily: { sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"] },
-      boxShadow: { card: "0 1px 2px rgba(16,24,40,0.04), 0 1px 3px rgba(16,24,40,0.06)" },
-      borderRadius: { xl: "10px" },
+      fontFamily: { sans: ["-apple-system", "BlinkMacSystemFont", "\"SF Pro Text\"", "Inter", "ui-sans-serif", "system-ui", "sans-serif"] },
+      boxShadow: { card: "0 1px 2px rgba(0,0,0,0.03), 0 4px 16px rgba(0,0,0,0.04)", pop: "0 12px 40px rgba(0,0,0,0.12)" },
+      borderRadius: { xl: "14px", "2xl": "20px" },
     },
   },
   plugins: [],

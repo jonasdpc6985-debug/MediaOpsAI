@@ -95,6 +95,8 @@ export function resultOf(acc: AuditAccount) {
 
 export function auditAccount(input: {
   account: AuditAccount; rows: AuditRow[]; snapshot?: AuditSnapshot | null; today: string; thresholds?: Thresholds;
+  /** Hora local atual (0–23). Quando informada, habilita a regra intradiária de gasto acelerado no dia. */
+  nowHour?: number;
 }): FindingDraft[] {
   const { account: acc, rows, snapshot, today } = input;
   const th = { ...DEFAULT_THRESHOLDS, ...(input.thresholds ?? {}) };
@@ -246,23 +248,61 @@ export function auditAccount(input: {
     }
   }
 
-  // 9) Criativos perdendo desempenho: queda de CTR de link por campanha
+  // 9) Fadiga de criativo (frequência alta + CTR caindo) ou, sem frequência alta, só queda de CTR — por campanha
   const campIds = [...new Set(rows.map((r) => r.campaignId))];
   for (const cid of campIds) {
     const cr = rows.filter((r) => r.campaignId === cid);
     const a = aggregate(inRange(cr, l7from, yesterday)), b = aggregate(inRange(cr, p14from, p14to));
     if (a.impressions < 5000 || b.impressions < 5000) continue;
     const ctrA = a.clicks / a.impressions, ctrB = b.clicks / b.impressions;
-    if (ctrB > 0 && ctrA / ctrB - 1 <= -th.ctrDropPct / 100) {
-      const name = cr[cr.length - 1].campaignName;
+    if (ctrB <= 0) continue;
+    const ctrDelta = ctrA / ctrB - 1;
+    const name = cr[cr.length - 1].campaignName;
+    const freq = acc.platform === "meta" && a.reach > 0 ? a.impressions / a.reach : null;
+    const period = `${l7from} a ${yesterday} vs ${p14from} a ${p14to}`;
+    if (freq != null && freq >= th.frequencyMax * 0.75 && ctrDelta <= -0.2) {
+      out.push({
+        type: "creative_fatigue", fingerprint: fp("creative_fatigue", cid), entityId: cid,
+        severity: freq > th.frequencyMax && ctrDelta <= -th.ctrDropPct / 100 ? "high" : "medium",
+        title: "Fadiga de criativo", what: `"${name}": frequência de ${freq.toFixed(1)} em 7 dias e CTR de link ${pct(ctrDelta)} — o público já viu demais os mesmos anúncios.`,
+        action: "Subir novos criativos (novo gancho/formato) e pausar os anúncios com CTR mais baixo depois que os novos entregarem.",
+        evidence: { period, sample: `${n0(a.impressions)} impressões`, metrics: [
+          { label: "Frequência (impressões/alcance)", current: freq.toFixed(1), baseline: `limite ${th.frequencyMax}`, note: "Alcance somado entre dias é aproximado." },
+          { label: "CTR de link", current: `${(ctrA * 100).toFixed(2)}%`, baseline: `${(ctrB * 100).toFixed(2)}%` },
+        ] },
+        confidence: a.impressions > 20000 ? "alta" : "média", risk: "Custo por resultado tende a subir enquanto os mesmos criativos rodarem.", complexity: "moderate",
+      });
+      continue;
+    }
+    if (ctrDelta <= -th.ctrDropPct / 100) {
       out.push({
         type: "ctr_drop", fingerprint: fp("ctr_drop", cid), entityId: cid, severity: "medium",
-        title: "Criativos perdendo desempenho", what: `CTR de link da campanha "${name}" caiu ${pct(ctrA / ctrB - 1)}.`,
+        title: "Criativos perdendo desempenho", what: `CTR de link da campanha "${name}" caiu ${pct(ctrDelta)}.`,
         action: "Analisar os anúncios da campanha e preparar novas variações de criativo.",
-        evidence: { period: `${l7from} a ${yesterday} vs ${p14from} a ${p14to}`, sample: `${n0(a.impressions)} impressões`, metrics: [
+        evidence: { period, sample: `${n0(a.impressions)} impressões`, metrics: [
           { label: "CTR de link", current: `${(ctrA * 100).toFixed(2)}%`, baseline: `${(ctrB * 100).toFixed(2)}%` },
         ] },
         confidence: a.impressions > 20000 ? "alta" : "média", risk: "Tende a elevar o custo por resultado.", complexity: "moderate",
+      });
+    }
+  }
+
+  // 9b) Saturação de público (Meta): frequência subindo e alcance diário caindo com investimento parecido
+  if (acc.platform === "meta" && l7.reach > 0 && p14.reach > 0 && l7.impressions >= 10000) {
+    const f7 = l7.impressions / l7.reach, f14 = p14.impressions / p14.reach;
+    const r7 = l7.reach / Math.max(1, l7.days), r14 = p14.reach / Math.max(1, p14.days);
+    const s7 = l7.spend / Math.max(1, l7.days), s14 = p14.spend / Math.max(1, p14.days);
+    if (f7 >= f14 * 1.25 && r7 <= r14 * 0.8 && s7 >= s14 * 0.8) {
+      out.push({
+        type: "audience_saturation", fingerprint: fp("audience_saturation"), severity: "medium",
+        title: "Público saturando", what: `Frequência subiu de ${f14.toFixed(1)} para ${f7.toFixed(1)} e o alcance diário caiu ${Math.abs((r7 / r14 - 1) * 100).toFixed(0)}% com investimento parecido.`,
+        action: "Ampliar o público (lookalike maior, interesses novos ou aberto) ou reduzir verba até renovar públicos e criativos.",
+        evidence: { period: `${l7from} a ${yesterday} vs ${p14from} a ${p14to}`, metrics: [
+          { label: "Frequência", current: f7.toFixed(1), baseline: f14.toFixed(1) },
+          { label: "Alcance/dia", current: n0(r7), baseline: n0(r14), note: "Alcance somado entre dias/campanhas é aproximado." },
+          { label: "Investimento/dia", current: money(s7, cur), baseline: money(s14, cur) },
+        ] },
+        confidence: "média", risk: "Mais verba no mesmo público tende a encarecer cada resultado.", complexity: "moderate",
       });
     }
   }
@@ -279,6 +319,26 @@ export function auditAccount(input: {
       evidence: { period: yesterday, metrics: [{ label: "Gasto ontem", current: money(yAgg.spend, cur), baseline: `média ${money(avgPrev, cur)}/dia` }] },
       confidence: "alta", risk: "Consumo acelerado da verba mensal.", complexity: "simple",
     });
+  }
+
+  // 10b) Gasto acelerado hoje (intradiário): gasto parcial do dia muito acima do ritmo esperado para a hora
+  if (input.nowHour != null && input.nowHour >= 6) {
+    const tAgg = aggregate(inRange(rows, today, today));
+    const last7 = aggregate(inRange(rows, l7from, yesterday));
+    const avgDay = last7.days ? last7.spend / last7.days : 0;
+    const expected = avgDay * (input.nowHour / 24);
+    if (avgDay > 20 && tAgg.spend >= avgDay * 0.5 && tAgg.spend > expected * 1.6) {
+      out.push({
+        type: "spend_accelerating", fingerprint: fp("spend_accelerating", today), severity: tAgg.spend > avgDay * 1.2 ? "high" : "medium",
+        title: "Gasto acelerado hoje", what: `Até ${String(input.nowHour).padStart(2, "0")}h foram gastos ${money(tAgg.spend, cur)}, ${(tAgg.spend / Math.max(1, expected)).toFixed(1)}× o esperado para o horário (média ${money(avgDay, cur)}/dia).`,
+        action: "Conferir orçamentos alterados, campanhas novas ou com limite de custo removido; ajustar antes do fim do dia.",
+        evidence: { period: today, metrics: [
+          { label: "Gasto parcial hoje", current: money(tAgg.spend, cur), baseline: `esperado ${money(expected, cur)}` },
+          { label: "Média diária (7d)", current: money(avgDay, cur) },
+        ] },
+        confidence: "média", risk: "Pode consumir a verba do dia (ou do mês) mais cedo que o planejado.", complexity: "simple",
+      });
+    }
   }
 
   // 11) Ritmo do orçamento mensal
@@ -377,7 +437,21 @@ export function auditAccount(input: {
     });
   }
 
-  return out.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+  // Evita achados redundantes: fadiga/saturação já explicam a frequência alta.
+  const final = out.some((f) => f.type === "audience_saturation" || f.type === "creative_fatigue") ? out.filter((f) => f.type !== "high_frequency") : out;
+  return final.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+}
+
+/** Pontuação de saúde da conta (0–100) a partir dos achados abertos. Oportunidades não descontam. */
+export const SCORE_PENALTY: Record<Severity, number> = { critical: 30, high: 15, medium: 7, low: 2, opportunity: 0 };
+export type ScoreBand = "saudavel" | "atencao" | "critico";
+export function accountScore(findings: { severity: Severity | string }[]): { score: number; band: ScoreBand; label: string } {
+  let p = 0;
+  for (const f of findings) p += SCORE_PENALTY[f.severity as Severity] ?? 0;
+  const score = Math.max(0, Math.min(100, 100 - p));
+  const band: ScoreBand = findings.some((f) => f.severity === "critical") || score < 60 ? "critico"
+    : findings.some((f) => f.severity === "high") || score < 85 ? "atencao" : "saudavel";
+  return { score, band, label: band === "saudavel" ? "Saudável" : band === "atencao" ? "Atenção" : "Crítico" };
 }
 
 /** Notificar de novo apenas se nunca notificado, se piorou de severidade ou após 24h ainda aberto (críticos). */

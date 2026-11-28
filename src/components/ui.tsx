@@ -17,7 +17,7 @@ export function Card({ title, actions, children, className, pad = true, ...rest 
   return (
     <section className={clsx("card", className)} data-tour={rest["data-tour"]}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-surface-line">
+        <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-black/[0.05]">
           <h2 className="text-sm font-semibold text-ink">{title}</h2>
           {actions}
         </header>
@@ -67,7 +67,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
   return (
     <div className="card px-5 py-4">
       <p className="text-xs font-medium text-ink-mute">{label}</p>
-      <p className={clsx("mt-1 text-2xl font-semibold tracking-tight", tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-brand-500" : "text-ink")}>{value}</p>
+      <p className={clsx("mt-1.5 text-[28px] leading-8 font-semibold tracking-tight tabular-nums", tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-brand-500" : "text-ink")}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-ink-soft">{hint}</p>}
     </div>
   );
@@ -97,4 +97,25 @@ export function timeAgo(d: Date | string | null | undefined) {
   if (s < 3600) return `há ${Math.floor(s / 60)} min`;
   if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
   return `há ${Math.floor(s / 86400)} d`;
+}
+
+/** Semáforo de saúde da conta/cliente. */
+export function TrafficLight({ band, label }: { band: "saudavel" | "atencao" | "critico"; label?: string }) {
+  const c = band === "saudavel" ? "bg-emerald-500 ring-emerald-500/15" : band === "atencao" ? "bg-amber-400 ring-amber-400/20" : "bg-red-500 ring-red-500/15";
+  return <span className="inline-flex items-center gap-2"><span className={clsx("tl-dot", c)} />{label && <span className="text-xs text-ink-soft">{label}</span>}</span>;
+}
+
+/** Anel de pontuação 0–100. */
+export function ScoreRing({ score, band, size = 40 }: { score: number; band: "saudavel" | "atencao" | "critico"; size?: number }) {
+  const r = (size - 6) / 2, c = 2 * Math.PI * r, off = c * (1 - score / 100);
+  const color = band === "saudavel" ? "#10B981" : band === "atencao" ? "#F59E0B" : "#EF4444";
+  return (
+    <span className="relative inline-grid place-items-center" style={{ width: size, height: size }} title={`Pontuação ${score}/100`}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth={4} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={off} />
+      </svg>
+      <span className="absolute text-[11px] font-semibold tabular-nums">{score}</span>
+    </span>
+  );
 }

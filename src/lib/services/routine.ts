@@ -10,6 +10,7 @@ import { syncClickup, tasksSince } from "./clickup-sync";
 import { createTaskForFinding } from "./task-creator";
 import { requestApproval } from "./approvals";
 import { runTrackingChecks } from "./tracking";
+import { INTRADAY_ALERT_TYPES } from "@/lib/domain/alerts";
 
 async function claim(userId: string, kind: string, runKey: string, force: boolean) {
   const raw = await getRaw();
@@ -65,7 +66,6 @@ export async function runDailyRoutine(userId: string, opts: { force?: boolean } 
   }
 }
 
-const CRITICAL_TYPES = ["no_delivery", "disapproved_ads", "payment_issue", "spend_spike", "budget_pacing_over", "conversion_drop"];
 
 export async function runIntraday(userId: string) {
   const st = await getSettings(userId);
@@ -76,7 +76,7 @@ export async function runIntraday(userId: string) {
   const db = await getDb();
   try {
     const sync = await syncAll(userId, st.timezone);
-    await runAudit(userId, { notifyTypes: CRITICAL_TYPES });
+    await runAudit(userId, { notifyTypes: [...INTRADAY_ALERT_TYPES], intraday: true });
     for (const f of sync.filter((s) => !s.ok)) {
       await notify(userId, { kind: "integration", severity: "medium", title: `Falha na coleta: ${f.name}`, body: f.error ?? "", link: "/contas", fingerprint: `syncfail:${f.accountId}` });
     }

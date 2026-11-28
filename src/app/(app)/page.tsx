@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { and, eq, sql } from "drizzle-orm";
-import { ArrowRight, AlertTriangle, CheckCircle2, Clock, Plug, Sparkles } from "lucide-react";
+import { ArrowRight, AlertTriangle, CheckCircle2, Clock, Plug, Sparkles, ShieldCheck, ListChecks, CalendarClock } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getSettings, latestDailyRun } from "@/lib/services/core";
-import { accountOverview } from "@/lib/services/queries";
+import { accountOverview, todayAgenda } from "@/lib/services/queries";
 import { localParts } from "@/lib/domain/dates";
 import { urgencyLabel, lcFirst } from "@/lib/domain/summary";
-import { Card, PageHeader, SeverityBadge, Stat, DemoBadge, Badge, fmtMoney, fmtDateTime, StatusDot } from "@/components/ui";
+import { Card, PageHeader, SeverityBadge, Stat, DemoBadge, Badge, fmtMoney, fmtNum, fmtDateTime, StatusDot, TrafficLight, ScoreRing } from "@/components/ui";
 import { RunRoutineButton } from "@/components/buttons";
 import { seedDemoAction } from "@/app/actions";
 
@@ -53,7 +53,34 @@ export default async function Overview() {
     );
   }
 
-  const issues = rows.filter((r) => r.openIssues > 0).length;
+  const cur = rows[0]?.account.currency ?? "BRL";
+  const leadRows = rows.filter((r) => r.resultLabel === "leads");
+  const saleRows = rows.filter((r) => r.resultLabel !== "leads");
+  const leadSpend = leadRows.reduce((a, r) => a + r.spend7, 0), leads = leadRows.reduce((a, r) => a + r.leads7, 0);
+  const saleSpend = saleRows.reduce((a, r) => a + r.spend7, 0), revenue = saleRows.reduce((a, r) => a + r.revenue7, 0);
+  const kpi = { spend: rows.reduce((a, r) => a + r.spend7, 0), leads, cpl: leads > 0 ? leadSpend / leads : null, roas: saleSpend > 0 ? revenue / saleSpend : null };
+  const alertCount = rows.filter((r) => r.health.band !== "saudavel").length;
+
+  const byClient = new Map<string, { id: string; name: string; demo: boolean; accounts: number; issues: number; score: number; band: "saudavel" | "atencao" | "critico"; label: string }>();
+  const rank = { saudavel: 0, atencao: 1, critico: 2 } as const;
+  for (const r of rows) {
+    const c = byClient.get(r.client.id) ?? { id: r.client.id, name: r.client.name, demo: r.account.isDemo, accounts: 0, issues: 0, score: 100, band: "saudavel" as const, label: "Saudável" };
+    c.accounts++; c.issues += r.openIssues;
+    if (r.health.score < c.score) c.score = r.health.score;
+    if (rank[r.health.band] > rank[c.band]) { c.band = r.health.band; c.label = r.health.label; }
+    byClient.set(r.client.id, c);
+  }
+  const clientsHealth = [...byClient.values()].sort((a, b) => rank[b.band] - rank[a.band] || a.score - b.score);
+
+  const lpNow = localParts(new Date(), st.timezone);
+  const endOfToday = new Date(Date.now() + ((23 - lpNow.hour) * 60 + (59 - lpNow.minute)) * 60e3);
+  const ag = await todayAgenda(u.id, endOfToday);
+  const todo: { kind: "finding" | "approval" | "task"; client: string; title: string; detail: string; href: string; badge: React.ReactNode }[] = [
+    ...ag.finds.map(({ f, c }) => ({ kind: "finding" as const, client: c.name, title: f.title, detail: f.action, href: `/auditoria?f=${f.id}`, badge: <SeverityBadge s={f.severity} /> })),
+    ...ag.appr.map(({ a, c }) => ({ kind: "approval" as const, client: c?.name ?? "", title: "Aprovar: " + a.what, detail: "Ação aguardando sua decisão", href: "/auditoria", badge: <Badge tone="blue">aprovação</Badge> })),
+    ...ag.tasks.map((t) => ({ kind: "task" as const, client: t.listName ?? "", title: t.name, detail: t.dueDate && t.dueDate < new Date() ? `Atrasada — venceu ${fmtDateTime(t.dueDate, st.timezone)}` : "Vence hoje", href: t.url ?? "/tarefas",
+      badge: <Badge tone={t.dueDate && t.dueDate < new Date() ? "red" : "amber"}>{t.dueDate && t.dueDate < new Date() ? "atrasada" : "hoje"}</Badge> })),
+  ];
   const budgetRows = rows.filter((r) => r.account.monthlyBudget);
   return (
     <>
@@ -68,11 +95,52 @@ export default async function Overview() {
         actions={<div data-tour="run-routine"><RunRoutineButton /></div>}
       />
 
-      <div data-tour="stats" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
-        <Stat label="Contas monitoradas" value={rows.length} hint={`${rows.filter((r) => r.account.lastSyncError).length} com falha de coleta`} />
-        <Stat label="Contas com atenção" value={issues} tone={issues ? "red" : "green"} hint="problemas abertos (média ou maior)" />
-        <Stat label="Tarefas abertas (ClickUp)" value={status("clickup") === "connected" ? openTasks : "—"} hint={status("clickup") === "connected" ? "atribuídas a você" : "ClickUp não conectado"} />
-        <Stat label="Aprovações pendentes" value={pending} tone={pending ? "blue" : undefined} hint="ações aguardando sua decisão" />
+      <div data-tour="stats" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 mb-6">
+        <Stat label="Investimento (7 dias)" value={fmtMoney(kpi.spend, cur)} hint={`${rows.length} contas · ${rows.filter((r) => r.account.lastSyncError).length} com falha de coleta`} />
+        <Stat label="Leads (7 dias)" value={fmtNum(kpi.leads)} hint="soma das contas de leads" />
+        <Stat label="CPL médio" value={kpi.cpl == null ? "—" : fmtMoney(kpi.cpl, cur)} hint="investimento ÷ leads (contas de leads)" />
+        <Stat label="ROAS" value={kpi.roas == null ? "—" : kpi.roas.toFixed(2)} hint="receita atribuída ÷ investimento (vendas)" />
+        <Stat label="Contas em alerta" value={alertCount} tone={alertCount ? "red" : "green"} hint={`${rows.filter((r) => r.health.band === "critico").length} críticas · ${rows.filter((r) => r.health.band === "atencao").length} em atenção`} />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-5 mb-6">
+        <Card className="xl:col-span-3" title={<span className="inline-flex items-center gap-2"><ListChecks className="h-4 w-4 text-brand-500" />O que fazer hoje</span>}
+          actions={<span className="text-xs text-ink-mute">{todo.length} itens</span>}>
+          {todo.length === 0 ? <p className="text-sm text-emerald-700">Nada urgente: sem problemas críticos/altos, aprovações ou tarefas vencendo hoje.</p> : (
+            <ol className="divide-y divide-black/[0.05] -my-2">
+              {todo.map((t, i) => (
+                <li key={i} className="flex items-start gap-3 py-2.5">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black/[0.05]">
+                    {t.kind === "finding" ? <AlertTriangle className="h-3.5 w-3.5 text-red-500" /> : t.kind === "approval" ? <ShieldCheck className="h-3.5 w-3.5 text-brand-500" /> : <CalendarClock className="h-3.5 w-3.5 text-amber-600" />}
+                  </span>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="truncate"><b>{t.client}</b>{t.client ? ": " : ""}{t.title}</p>
+                    <p className="text-xs text-ink-soft mt-0.5">{t.detail}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {t.badge}
+                    <Link href={t.href} className="text-xs link whitespace-nowrap" target={t.href.startsWith("http") ? "_blank" : undefined}>Abrir</Link>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+
+        <Card className="xl:col-span-2" title="Clientes" actions={<Link href="/auditoria" className="text-xs link">Auditoria</Link>} pad={false}>
+          <ul className="divide-y divide-black/[0.05]">
+            {clientsHealth.map((c) => (
+              <li key={c.id} className="flex items-center gap-3 px-5 py-2.5">
+                <ScoreRing score={c.score} band={c.band} size={34} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{c.name} {c.demo && <DemoBadge />}</p>
+                  <p className="text-xs text-ink-mute">{c.accounts} conta(s) · {c.issues} problema(s) aberto(s)</p>
+                </div>
+                <TrafficLight band={c.band} label={c.label} />
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-5">
@@ -141,7 +209,7 @@ export default async function Overview() {
                     <td className="td">{fmtMoney(r.mtd, r.account.currency ?? "BRL")}</td>
                     <td className="td">{fmtMoney(r.daily, r.account.currency ?? "BRL")}</td>
                     <td className="td">{fmtMoney(r.projection, r.account.currency ?? "BRL")}</td>
-                    <td className="td">{r.budgetDeviation == null ? "—" : <Badge tone={Math.abs(r.budgetDeviation) <= 0.1 ? "green" : r.budgetDeviation > 0 ? "red" : "amber"}>{r.budgetDeviation > 0 ? "+" : ""}{(r.budgetDeviation * 100).toFixed(0)}%</Badge>}</td>
+                    <td className="td">{r.budgetDeviation == null ? "—" : <Badge tone={Math.abs(r.budgetDeviation) <= 0.1 ? "green" : r.budgetDeviation > 0 ? "red" : "amber"}>{Math.round(r.budgetDeviation * 100) > 0 ? "+" : ""}{Math.round(r.budgetDeviation * 100) === 0 ? 0 : Math.round(r.budgetDeviation * 100)}%</Badge>}</td>
                   </tr>
                 ))}
               </tbody>
