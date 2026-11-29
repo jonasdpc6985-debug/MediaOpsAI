@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, getRaw, schema } from "@/db";
-import { requireUser } from "@/lib/auth";
+import { requireOwner, requireUser } from "@/lib/auth";
 import { SESSION_COOKIE, signSession } from "@/lib/session";
 import { getSettings, logActivity } from "@/lib/services/core";
 import { disconnect, getCreds, getIntegration, saveIntegration } from "@/lib/integrations/store";
@@ -55,6 +55,47 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   if (!u || !(await bcrypt.compare(String(fd.get("password") ?? ""), u.passwordHash))) return { error: "E-mail ou senha incorretos." };
   (await cookies()).set(SESSION_COOKIE, await signSession(u.id), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 14 * 86400, path: "/" });
   redirect("/");
+}
+
+// ---------- Usuários (convites) ----------
+export async function inviteUserAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const owner = await requireOwner();
+    const data = z.object({ name: z.string().min(2, "nome obrigatório"), email: z.string().email("e-mail inválido"), password: z.string().min(10, "senha provisória com no mínimo 10 caracteres") })
+      .parse({ name: str(fd, "name"), email: str(fd, "email")?.toLowerCase(), password: fd.get("password") });
+    const db = await getDb();
+    const [exists] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, data.email));
+    if (exists) return { error: "Já existe um acesso com esse e-mail." };
+    const [u] = await db.insert(schema.users).values({ name: data.name, email: data.email, passwordHash: await bcrypt.hash(data.password, 12) }).returning();
+    await getSettings(u.id);
+    await logActivity({ userId: owner.id, actor: "user", action: "user.invited", entity: u.id, details: { email: data.email } });
+    revalidatePath("/configuracoes");
+    return { ok: true, message: `Acesso criado para ${data.email}. Envie para a pessoa o endereço do site, o e-mail e a senha provisória.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function removeUserAction(fd: FormData): Promise<void> {
+  const owner = await requireOwner();
+  const id = str(fd, "id");
+  if (!id || id === owner.id) return;
+  const db = await getDb();
+  const [u] = await db.delete(schema.users).where(eq(schema.users.id, id)).returning({ email: schema.users.email });
+  if (u) await logActivity({ userId: owner.id, actor: "user", action: "user.removed", entity: id, details: { email: u.email } });
+  revalidatePath("/configuracoes");
+}
+
+export async function changePasswordAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const u = await requireUser();
+    const current = String(fd.get("current") ?? "");
+    const next = z.string().min(10, "a nova senha precisa de no mínimo 10 caracteres").parse(fd.get("next"));
+    if (next !== fd.get("confirm")) return { error: "A confirmação não é igual à nova senha." };
+    if (!(await bcrypt.compare(current, u.passwordHash))) return { error: "Senha atual incorreta." };
+    const db = await getDb();
+    await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12) }).where(eq(schema.users.id, u.id));
+    await logActivity({ userId: u.id, actor: "user", action: "user.password_changed" });
+    return { ok: true, message: "Senha alterada." };
+  } catch (e) { return fail(e); }
 }
 
 export async function logoutAction() {
