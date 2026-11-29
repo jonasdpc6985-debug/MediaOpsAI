@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="1280" height="320" role="img" aria-label="MediaOps AI — central de mídia paga">
+  <title>MediaOps AI — logo para fundo escuro</title>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&amp;family=Inter:wght@500&amp;display=swap');</style>
+  <rect width="640" height="160" fill="#0A0F1E"/>
+  <g transform="translate(32 32) scale(2)">
+    <path d="M8 40V8h7.5L24 21.5 19.6 28.6 15.5 22v18z" fill="#A98BFF"/>
+    <path d="M40 40V8h-7.5L19.6 28.6l4.4 7 8.5-13.6V40z" fill="#7444F0"/>
+    <path d="M19.6 28.6L24 21.5l4.3 7-4.3 7z" fill="#5A2FD6"/>
+  </g>
+  <text x="148" y="88" font-family="'Space Grotesk', Inter, Arial, sans-serif" font-size="56" font-weight="500" letter-spacing="-1.1" fill="#FFFFFF">MediaOps<tspan fill="#A98BFF"> AI</tspan></text>
+  <text x="150" y="122" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.4" fill="#8D9BB8">central de mídia paga</text>
+</svg>

@@ -1,3 +1,5 @@
+import { LogoLockup } from "@/components/brand";
+
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen grid place-items-center overflow-hidden px-4">
@@ -7,12 +9,8 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <div className="absolute bottom-[-200px] right-[-120px] h-[420px] w-[420px] rounded-full bg-brand-100/50 blur-3xl" />
       </div>
       <div className="relative w-full max-w-[380px]">
-        <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <div className="grid h-14 w-14 place-items-center rounded-[16px] bg-gradient-to-br from-brand-500 to-brand-700 text-xl font-bold text-white shadow-pop">M</div>
-          <div>
-            <p className="text-[22px] font-semibold tracking-tight">MediaOps AI</p>
-            <p className="text-sm text-ink-soft">Central de Mídia Paga</p>
-          </div>
+        <div className="mb-8">
+          <LogoLockup size={56} stacked />
         </div>
         <div className="rounded-2xl border border-surface-line bg-surface/90 p-7 shadow-pop backdrop-blur-xl">
           <h1 className="text-lg font-semibold">{title}</h1>

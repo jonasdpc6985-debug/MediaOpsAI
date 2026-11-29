@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { LogoLockup } from "@/components/brand";
 import {
   LayoutDashboard, Megaphone, ShieldCheck, ListChecks, Map, Palette, FileBarChart, Radar, MessageSquareText,
   Users, Plug, Settings, History, LifeBuoy,
@@ -37,15 +38,6 @@ export const NAV = NAV_GROUPS.flatMap((g) => g.items);
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
-export function Logo() {
-  return (
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
-      <rect width="32" height="32" rx="9" fill="#7444F0" />
-      <path d="M8 22V10l8 7 8-7v12" fill="none" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 function NavLink({ n, active, badge }: { n: NavItem; active: boolean; badge?: number }) {
   const Icon = n.icon;
   return (
@@ -64,13 +56,9 @@ export function Sidebar({ badges }: { badges: Record<string, number> }) {
   const path = usePathname();
   return (
     <aside data-tour="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[#1A2440] bg-surface-side lg:flex">
-      <div className="flex items-center gap-2.5 px-5 pt-5 pb-2">
-        <Logo />
-        <div className="leading-tight">
-          <p className="font-display text-[17px] font-bold text-white">MediaOps AI</p>
-          <p className="text-xs text-ink-mute">Central de Mídia Paga</p>
-        </div>
-      </div>
+      <Link href="/" aria-label="MediaOps AI — Painel Geral" className="px-5 pt-5 pb-2">
+        <LogoLockup size={34} />
+      </Link>
       <nav aria-label="Menu principal" className="flex-1 overflow-y-auto px-3.5 py-4 space-y-[18px]">
         {NAV_GROUPS.map((g) => (
           <div key={g.label} className="flex flex-col gap-0.5">

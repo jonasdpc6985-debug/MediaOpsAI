@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/login", "/setup", "/api/webhooks", "/api/cron", "/api/health"];
+const PUBLIC = ["/login", "/setup", "/api/webhooks", "/api/cron", "/api/health", "/brand/", "/icon.svg"];
 const SESSION_COOKIE = "mo_session";
 
 /** Barreira rápida: sem cookie de sessão → login. A assinatura é verificada no servidor (requireUser). */
