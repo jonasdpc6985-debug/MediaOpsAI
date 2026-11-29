@@ -29,7 +29,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
     <>
       <PageHeader title="Histórico de Atividades" subtitle="Separado entre ações do sistema, ações suas e eventos externos." />
       <div className="mb-4 flex gap-2">{[["", "Tudo"], ["system", "Sistema"], ["user", "Você"], ["external", "Externo"]].map(([k, l]) => (
-        <Link key={k} href={k ? `?actor=${k}` : "?"} className={clsx("rounded-lg px-3 py-1.5 text-sm", (sp.actor ?? "") === k ? "bg-brand-500 text-white" : "bg-white border border-surface-line text-ink-soft")}>{l}</Link>))}</div>
+        <Link key={k} href={k ? `?actor=${k}` : "?"} className={clsx("rounded-lg px-3 py-1.5 text-sm", (sp.actor ?? "") === k ? "bg-brand-500 text-white" : "bg-surface-alt border border-surface-line text-ink-soft hover:text-ink")}>{l}</Link>))}</div>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card data-tour="history" className="xl:col-span-2" pad={false}>
           {rows.length === 0 ? <Empty title="Sem atividades ainda" /> : (

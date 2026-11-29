@@ -41,12 +41,12 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
       <PageHeader title="Auditoria Inteligente" subtitle="Cada diagnóstico traz evidências, grau de confiança e risco. Ações de impacto passam por aprovação." actions={<SyncAccountsButton />} />
       <div data-tour="audit-tabs" className="mb-5 flex flex-wrap items-center gap-2">
         {[["abertos", "Problemas abertos"], ["aprovacoes", `Aprovações${pendingCount ? ` (${pendingCount})` : ""}`], ["resolvidos", "Resolvidos/dispensados"]].map(([k, l]) => (
-          <Link key={k} href={`?tab=${k}`} className={clsx("rounded-full px-3.5 py-1.5 text-sm transition-colors", tab === k ? "bg-ink text-white" : "bg-black/[0.04] text-ink-soft hover:bg-black/[0.07]")}>{l}</Link>
+          <Link key={k} href={`?tab=${k}`} className={clsx("rounded-full px-3.5 py-1.5 text-sm transition-colors", tab === k ? "bg-brand-50 text-white border border-brand-200" : "bg-surface-alt border border-surface-line text-ink-soft hover:bg-surface-hover hover:text-ink")}>{l}</Link>
         ))}
         {tab !== "aprovacoes" && (
           <div className="ml-auto flex flex-wrap gap-1.5 text-xs">
             {["", "critical", "high", "medium", "opportunity", "low"].map((s) => (
-              <Link key={s} href={q({ sev: s || undefined })} className={clsx("rounded-full px-2.5 py-1", (sp.sev ?? "") === s ? "bg-brand-500 text-white" : "bg-black/[0.04] text-ink-soft hover:bg-black/[0.07]")}>
+              <Link key={s} href={q({ sev: s || undefined })} className={clsx("rounded-full px-2.5 py-1", (sp.sev ?? "") === s ? "bg-brand-500 text-white" : "bg-surface-alt text-ink-soft hover:bg-surface-hover hover:text-ink")}>
                 {{ "": "Todas", critical: "Urgente", high: "Alta", medium: "Média", opportunity: "Oportunidade", low: "Baixa" }[s]}
               </Link>
             ))}

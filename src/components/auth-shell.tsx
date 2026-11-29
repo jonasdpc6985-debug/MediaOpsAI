@@ -3,7 +3,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
     <div className="relative min-h-screen grid place-items-center overflow-hidden px-4">
       {/* fundo suave, estilo macOS */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-br from-brand-200/60 via-sky-100/50 to-violet-100/40 blur-3xl" />
+        <div className="absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-br from-brand-500/25 via-brand-200/20 to-transparent blur-3xl" />
         <div className="absolute bottom-[-200px] right-[-120px] h-[420px] w-[420px] rounded-full bg-brand-100/50 blur-3xl" />
       </div>
       <div className="relative w-full max-w-[380px]">
@@ -14,7 +14,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             <p className="text-sm text-ink-soft">Central de Mídia Paga</p>
           </div>
         </div>
-        <div className="rounded-2xl border border-black/[0.05] bg-white/80 p-7 shadow-pop backdrop-blur-xl">
+        <div className="rounded-2xl border border-surface-line bg-surface/90 p-7 shadow-pop backdrop-blur-xl">
           <h1 className="text-lg font-semibold">{title}</h1>
           <p className="mb-6 mt-1 text-sm text-ink-soft">{subtitle}</p>
           {children}

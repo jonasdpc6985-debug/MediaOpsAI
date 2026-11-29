@@ -39,7 +39,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
       <PageHeader title="Minhas Tarefas" subtitle={`Tarefas abertas atribuídas a ${(cu.meta as any).username ?? "você"} · última leitura ${fmtDateTime((cu.meta as any).lastPollAt, st.timezone)}`} actions={<SyncClickupButton />} />
       <div data-tour="tasks" className="mb-5 flex gap-2">
         {[["minhas", "Atribuídas a mim"], ["sistema", "Criadas pelo sistema"]].map(([k, l]) => (
-          <Link key={k} href={`?view=${k}`} className={clsx("rounded-lg px-3 py-1.5 text-sm", view === k ? "bg-brand-500 text-white" : "bg-white border border-surface-line text-ink-soft")}>{l}</Link>))}
+          <Link key={k} href={`?view=${k}`} className={clsx("rounded-lg px-3 py-1.5 text-sm", view === k ? "bg-brand-500 text-white" : "bg-surface-alt border border-surface-line text-ink-soft hover:text-ink")}>{l}</Link>))}
       </div>
       {tasks.length === 0 ? <Card><Empty title="Nenhuma tarefa aberta">Clique em “Sincronizar ClickUp” para ler agora.</Empty></Card> : (
         <div className="space-y-3">

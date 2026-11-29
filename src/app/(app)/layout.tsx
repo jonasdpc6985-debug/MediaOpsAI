@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, eq, isNull, sql, desc } from "drizzle-orm";
-import { Bell, Search, LogOut } from "lucide-react";
+import { Bell, Search, LogOut, Sparkles } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { Sidebar, MobileNav } from "@/components/sidebar";
@@ -23,21 +23,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const latest = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, u.id)).orderBy(desc(schema.notifications.createdAt)).limit(8);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-surface-page">
       <Sidebar badges={{ "/auditoria": findings + approvals, "/tarefas": tasks }} />
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-black/[0.06] glass px-6">
-          <form action="/busca" data-tour="search" className="relative flex-1 max-w-xl">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-mute" />
-            <input name="q" placeholder="Buscar cliente, tarefa, campanha, diagnóstico…" className="input pl-9 bg-surface-alt border-transparent focus:bg-white" />
+        <header className="sticky top-0 z-20 flex min-h-[76px] flex-wrap items-center gap-3 border-b border-[#1A2440] glass px-6 py-4 lg:px-8">
+          <form action="/busca" data-tour="search" className="relative flex-1 min-w-[220px] max-w-2xl">
+            <label htmlFor="busca-global" className="sr-only">Buscar</label>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-mute" strokeWidth={1.8} />
+            <input id="busca-global" name="q" type="search" placeholder="Buscar cliente, tarefa, campanha, diagnóstico…" className="input min-h-[44px] pl-10 bg-surface" />
           </form>
           <TourButton />
           <details data-tour="bell" className="relative">
-            <summary className="list-none cursor-pointer relative grid h-9 w-9 place-items-center rounded-lg hover:bg-surface-alt" aria-label="Notificações">
-              <Bell className="h-[18px] w-[18px] text-ink-soft" strokeWidth={1.75} />
+            <summary className="list-none cursor-pointer relative grid h-11 w-11 place-items-center rounded-xl border border-[#26345A] bg-surface-alt hover:bg-surface-hover" aria-label="Notificações">
+              <Bell className="h-[18px] w-[18px] text-ink" strokeWidth={1.8} />
               {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-[18px] text-white">{unread > 99 ? "99+" : unread}</span>}
             </summary>
-            <div className="absolute right-0 mt-2 w-96 card p-0 overflow-hidden">
+            <div className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-32px)] card shadow-pop p-0 overflow-hidden">
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-surface-line">
                 <span className="text-sm font-semibold">Notificações</span>
                 <form action={markNotificationsReadAction}>
@@ -47,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <ul className="max-h-96 overflow-y-auto divide-y divide-surface-line">
                 {latest.length === 0 && <li className="px-4 py-6 text-sm text-ink-soft text-center">Sem notificações.</li>}
                 {latest.map((n) => (
-                  <li key={n.id} className={n.readAt ? "" : "bg-brand-50/40"}>
+                  <li key={n.id} className={n.readAt ? "" : "bg-brand-50/60"}>
                     <Link href={n.link ?? "/"} className="block px-4 py-3 hover:bg-surface-alt">
                       <p className="text-sm font-medium text-ink line-clamp-1">{n.title}</p>
                       <p className="text-xs text-ink-soft line-clamp-2 whitespace-pre-line">{n.body}</p>
@@ -57,14 +58,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </ul>
             </div>
           </details>
+          <Link href="/assistente" className="btn-primary min-h-[44px]"><Sparkles className="h-4 w-4" />Perguntar à IA</Link>
           <div className="flex items-center gap-3 pl-2 border-l border-surface-line">
-            <div className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700 text-xs font-semibold">{u.name.slice(0, 2).toUpperCase()}</div>
-            <span className="hidden md:block text-sm text-ink">{u.name}</span>
-            <form action={logoutAction}><button className="btn-ghost px-2" title="Sair"><LogOut className="h-4 w-4" /></button></form>
+            <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-[#D8CCFF] text-sm font-bold">{u.name.slice(0, 2).toUpperCase()}</div>
+            <span className="hidden md:block text-sm font-semibold text-ink">{u.name}</span>
+            <form action={logoutAction}><button className="btn-ghost px-2.5" title="Sair" aria-label="Sair"><LogOut className="h-4 w-4" /></button></form>
           </div>
         </header>
         <MobileNav />
-        <main className="mx-auto max-w-[1400px] px-6 py-7">{children}</main>
+        <main className="mx-auto max-w-[1400px] px-6 pt-7 pb-10 lg:px-8">{children}</main>
         <Tour />
       </div>
     </div>

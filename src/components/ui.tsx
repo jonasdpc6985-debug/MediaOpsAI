@@ -5,8 +5,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="text-sm text-ink-soft mt-1">{subtitle}</p>}
+        <h1 className="font-display text-[30px] leading-tight font-semibold text-white">{title}</h1>
+        {subtitle && <div className="text-[15px] text-ink-soft mt-2">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -17,12 +17,12 @@ export function Card({ title, actions, children, className, pad = true, ...rest 
   return (
     <section className={clsx("card", className)} data-tour={rest["data-tour"]}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-black/[0.05]">
-          <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-[18px] pb-3.5">
+          <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
           {actions}
         </header>
       )}
-      <div className={clsx(pad && "p-5")}>{children}</div>
+      <div className={clsx(pad && (title || actions ? "px-5 pb-5" : "p-5"))}>{children}</div>
     </section>
   );
 }
@@ -38,7 +38,7 @@ const TONES = {
 export type Tone = keyof typeof TONES;
 
 export function Badge({ tone = "gray", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={clsx("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap", TONES[tone], className)}>{children}</span>;
+  return <span className={clsx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", TONES[tone], className)}>{children}</span>;
 }
 
 const SEV: Record<string, [Tone, string]> = {
@@ -65,10 +65,10 @@ export function Empty({ title, children, icon }: { title: string; children?: Rea
 
 export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "red" | "green" | "blue" }) {
   return (
-    <div className="card px-5 py-4">
-      <p className="text-xs font-medium text-ink-mute">{label}</p>
-      <p className={clsx("mt-1.5 text-[28px] leading-8 font-semibold tracking-tight tabular-nums", tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-brand-500" : "text-ink")}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-ink-soft">{hint}</p>}
+    <div className="card flex flex-col gap-2.5 px-[18px] pt-[18px] pb-3.5">
+      <p className="text-[13px] font-medium text-ink-soft">{label}</p>
+      <p className={clsx("font-display text-[28px] leading-8 font-semibold tracking-[-0.01em] tabular-nums", tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-brand-700" : "text-white")}>{value}</p>
+      {hint && <p className="text-[13px] text-ink-mute">{hint}</p>}
     </div>
   );
 }
@@ -101,21 +101,22 @@ export function timeAgo(d: Date | string | null | undefined) {
 
 /** Semáforo de saúde da conta/cliente. */
 export function TrafficLight({ band, label }: { band: "saudavel" | "atencao" | "critico"; label?: string }) {
-  const c = band === "saudavel" ? "bg-emerald-500 ring-emerald-500/15" : band === "atencao" ? "bg-amber-400 ring-amber-400/20" : "bg-red-500 ring-red-500/15";
-  return <span className="inline-flex items-center gap-2"><span className={clsx("tl-dot", c)} />{label && <span className="text-xs text-ink-soft">{label}</span>}</span>;
+  const c = band === "saudavel" ? "pill-ok" : band === "atencao" ? "pill-warn" : "pill-bad";
+  const fallback = band === "saudavel" ? "Saudável" : band === "atencao" ? "Atenção" : "Crítico";
+  return <span className={clsx("pill", c)}>{label ?? fallback}</span>;
 }
 
 /** Anel de pontuação 0–100. */
 export function ScoreRing({ score, band, size = 40 }: { score: number; band: "saudavel" | "atencao" | "critico"; size?: number }) {
   const r = (size - 6) / 2, c = 2 * Math.PI * r, off = c * (1 - score / 100);
-  const color = band === "saudavel" ? "#10B981" : band === "atencao" ? "#F59E0B" : "#EF4444";
+  const color = band === "saudavel" ? "#5EE6B0" : band === "atencao" ? "#FCD267" : "#FF9A9A";
   return (
     <span className="relative inline-grid place-items-center" style={{ width: size, height: size }} title={`Pontuação ${score}/100`}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth={4} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1E2A47" strokeWidth={4} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={off} />
       </svg>
-      <span className="absolute text-[11px] font-semibold tabular-nums">{score}</span>
+      <span className="absolute text-[11px] font-bold tabular-nums text-white">{score}</span>
     </span>
   );
 }

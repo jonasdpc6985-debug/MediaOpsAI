@@ -2,23 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
-html, body { background: #F5F5F7; color: #1D1D1F; }
-body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; }
-h1, h2, h3 { letter-spacing: -0.02em; }
+/* Visual v2 — modo escuro, destaque roxo. */
+:root { color-scheme: dark; }
+html, body { background: #0A0F1E; color: #E7ECF7; }
+body { font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: "Space Grotesk", Inter, ui-sans-serif, sans-serif; letter-spacing: -0.01em; }
+::selection { background: #7444F0; color: #FFFFFF; }
+input[type="checkbox"], input[type="radio"] { accent-color: #7444F0; }
 
 @layer components {
-  .card { @apply bg-white/90 border border-black/[0.05] rounded-2xl shadow-card backdrop-blur-sm; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-primary { @apply btn bg-brand-500 text-white hover:bg-brand-600; }
-  .btn-secondary { @apply btn bg-black/[0.04] text-ink hover:bg-black/[0.07]; }
-  .btn-ghost { @apply btn text-ink-soft hover:bg-black/[0.04]; }
-  .btn-danger { @apply btn bg-white text-red-600 border border-red-200 hover:bg-red-50; }
-  .input { @apply w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-mute focus:outline-none focus:ring-4 focus:ring-brand-500/15 focus:border-brand-500; }
+  .card { @apply bg-surface border border-surface-line rounded-2xl; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-[40px] text-sm font-semibold transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-brand-500 border border-brand-500 text-white hover:bg-brand-600; }
+  .btn-secondary { @apply btn bg-surface-alt border border-[#26345A] text-ink hover:bg-surface-hover hover:text-white; }
+  .btn-ghost { @apply btn font-medium text-ink-soft hover:bg-surface-alt hover:text-ink; }
+  .btn-danger { @apply btn bg-red-50 text-red-600 border border-red-200 hover:bg-red-100; }
+  .input { @apply w-full rounded-xl border border-surface-line bg-surface-deep px-3 py-2 text-sm text-ink placeholder:text-ink-mute focus:outline-none focus:ring-4 focus:ring-brand-500/25 focus:border-brand-300; }
+  select.input option { background: #111A30; color: #E7ECF7; }
   .label { @apply block text-xs font-medium text-ink-soft mb-1; }
-  .th { @apply text-left text-xs font-medium text-ink-mute uppercase tracking-wide px-4 py-2.5 border-b border-surface-line; }
-  .td { @apply px-4 py-3 text-sm border-b border-surface-line align-top; }
-  .link { @apply text-brand-500 hover:text-brand-700; }
-  .glass { @apply bg-white/70 backdrop-blur-xl backdrop-saturate-150; }
+  .th { @apply text-left text-xs font-semibold text-ink-mute uppercase tracking-[0.04em] px-4 py-3 border-b border-surface-line whitespace-nowrap; }
+  .td { @apply px-4 py-3.5 text-sm border-b border-[#18223B] align-top; }
+  .link { @apply font-semibold text-brand-700 hover:text-[#DDD6FE]; }
+  .glass { @apply bg-surface-head/90 backdrop-blur-xl; }
   .tl-dot { @apply inline-block h-2.5 w-2.5 rounded-full ring-4; }
+  /* Pílula do semáforo (Saudável / Atenção / Crítico) */
+  .pill { @apply inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-xs font-semibold whitespace-nowrap; }
+  .pill::before { content: ""; @apply h-1.5 w-1.5 rounded-full bg-current; }
+  .pill-ok { @apply bg-emerald-50 text-emerald-600; }
+  .pill-warn { @apply bg-amber-50 text-amber-600; }
+  .pill-bad { @apply bg-red-50 text-red-600; }
+  .prio { @apply text-[11px] font-bold uppercase tracking-[0.06em]; }
 }
