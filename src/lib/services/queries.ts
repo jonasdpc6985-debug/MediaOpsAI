@@ -1,7 +1,7 @@
 import { and, eq, sql, desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { addDays, daysInMonth, localParts } from "@/lib/domain/dates";
-import { resultOf } from "@/lib/domain/audit";
+import { resultOf, accountScore } from "@/lib/domain/audit";
 import { getSettings } from "./core";
 
 export type AccountRow = Awaited<ReturnType<typeof accountOverview>>[number];
@@ -27,6 +27,8 @@ export async function accountOverview(userId: string) {
   }).from(schema.metricsDaily).where(sql`${schema.metricsDaily.date} >= ${addDays(today, -40)}`).groupBy(schema.metricsDaily.adAccountId);
   const open = await db.select({ id: schema.findings.adAccountId, n: sql<number>`count(*)::int`, worst: sql<string>`min(case ${schema.findings.severity} when 'critical' then '0' when 'high' then '1' when 'medium' then '2' else '9' end)` })
     .from(schema.findings).where(and(eq(schema.findings.userId, userId), eq(schema.findings.status, "open"), sql`${schema.findings.severity} in ('critical','high','medium')`)).groupBy(schema.findings.adAccountId);
+  const sev = await db.select({ id: schema.findings.adAccountId, severity: schema.findings.severity }).from(schema.findings)
+    .where(and(eq(schema.findings.userId, userId), eq(schema.findings.status, "open")));
   const elapsed = Math.max(0, Number(yesterday.slice(8, 10)) * (yesterday >= monthStart ? 1 : 0));
   const dim = daysInMonth(today);
   return accs.map(({ a, c }) => {
@@ -44,6 +46,8 @@ export async function accountOverview(userId: string) {
       ctr7: m && m.impressions7 > 0 ? m.clicks7 / m.impressions7 : null,
       mtd, daily, projection, budgetDeviation: a.monthlyBudget ? projection / a.monthlyBudget - 1 : null,
       openIssues: o?.n ?? 0, worst: o ? ["critical", "high", "medium"][Number(o.worst)] ?? null : null,
+      leads7: m?.leads7 ?? 0, purchases7: m?.purchases7 ?? 0, revenue7: m?.revenue7 ?? 0,
+      health: accountScore(sev.filter((x) => x.id === a.id)),
     };
   });
 }
@@ -73,4 +77,20 @@ export async function campaignTable(accountId: string, tz = "America/Recife") {
     purchases: sql<number>`sum(${schema.metricsDaily.purchases})::float`, revenue: sql<number>`sum(${schema.metricsDaily.revenue})::float`,
   }).from(schema.metricsDaily).where(and(eq(schema.metricsDaily.adAccountId, accountId), sql`${schema.metricsDaily.date} >= ${addDays(today, -7)} and ${schema.metricsDaily.date} < ${today}`))
     .groupBy(schema.metricsDaily.campaignId).orderBy(desc(sql`sum(${schema.metricsDaily.spend})`));
+}
+
+/** "O que fazer hoje": achados críticos/altos, aprovações pendentes e tarefas do ClickUp vencendo hoje ou atrasadas. */
+export async function todayAgenda(userId: string, endOfToday: Date) {
+  const db = await getDb();
+  const finds = await db.select({ f: schema.findings, c: schema.clients }).from(schema.findings)
+    .innerJoin(schema.clients, eq(schema.clients.id, schema.findings.clientId))
+    .where(and(eq(schema.findings.userId, userId), eq(schema.findings.status, "open"), sql`${schema.findings.severity} in ('critical','high')`))
+    .orderBy(sql`case ${schema.findings.severity} when 'critical' then 0 else 1 end`, desc(schema.findings.lastSeen)).limit(6);
+  const appr = await db.select({ a: schema.approvals, c: schema.clients }).from(schema.approvals)
+    .leftJoin(schema.clients, eq(schema.clients.id, schema.approvals.clientId))
+    .where(and(eq(schema.approvals.userId, userId), eq(schema.approvals.status, "pending"))).limit(4);
+  const tasks = await db.select().from(schema.clickupTasks)
+    .where(and(eq(schema.clickupTasks.userId, userId), eq(schema.clickupTasks.closed, false), sql`${schema.clickupTasks.dueDate} is not null and ${schema.clickupTasks.dueDate} <= ${endOfToday}`))
+    .orderBy(schema.clickupTasks.dueDate).limit(6);
+  return { finds, appr, tasks };
 }

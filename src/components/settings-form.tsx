@@ -23,7 +23,7 @@ export function SettingsForm({ s }: { s: Settings }) {
           {N("intradayIntervalMin", "Alertas intradiários a cada (min)", s.intradayIntervalMin)}
         </div>
         <div className="mt-4"><label className="label">Dias da rotina</label>
-          <div className="flex flex-wrap gap-2">{DAYS.map((d, i) => <label key={i} className="flex items-center gap-1.5 rounded-lg border border-surface-line bg-white px-3 py-1.5 text-sm"><input type="checkbox" name="routineDays" value={i} defaultChecked={s.routineDays.includes(i)} />{d}</label>)}</div></div>
+          <div className="flex flex-wrap gap-2">{DAYS.map((d, i) => <label key={i} className="flex items-center gap-1.5 rounded-lg border border-surface-line bg-surface-deep px-3 py-1.5 text-sm"><input type="checkbox" name="routineDays" value={i} defaultChecked={s.routineDays.includes(i)} />{d}</label>)}</div></div>
         <div className="mt-4"><label className="label">Feriados (AAAA-MM-DD, separados por vírgula)</label><textarea name="holidays" rows={2} defaultValue={s.holidays.join(", ")} className="input" placeholder="2026-12-25, 2027-01-01" /></div>
       </section>
       <section>

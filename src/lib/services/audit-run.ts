@@ -9,11 +9,12 @@ import { metricsFor, userAccounts } from "./sync";
 export type AuditOutcome = { items: (SummaryItem & { findingId: string; draft: FindingDraft; clientId: string; accountId: string })[]; accounts: number };
 
 /** Executa a auditoria para todas as contas (ou um subconjunto), persiste achados e dispara alertas sem repetição. */
-export async function runAudit(userId: string, opts: { accountIds?: string[]; notifyTypes?: string[] } = {}): Promise<AuditOutcome> {
+export async function runAudit(userId: string, opts: { accountIds?: string[]; notifyTypes?: string[]; intraday?: boolean } = {}): Promise<AuditOutcome> {
   const db = await getDb();
   const st = await getSettings(userId);
   const now = new Date();
-  const today = localParts(now, st.timezone).date;
+  const lp = localParts(now, st.timezone);
+  const today = lp.date;
   const accs = (await userAccounts(userId)).filter((r) => !opts.accountIds || opts.accountIds.includes(r.a.id))
     .filter((r) => r.a.isDemo || !r.a.lastSyncError || r.a.lastSyncAt); // não audita conta que nunca coletou com sucesso
   const metrics = await metricsFor(accs.map((r) => r.a.id), addDays(today, -40));
@@ -26,7 +27,7 @@ export async function runAudit(userId: string, opts: { accountIds?: string[]; no
     const drafts = auditAccount({
       account: { id: a.id, clientName: c.name, name: a.name, platform: a.platform, objective: a.objective, goalType: a.goalType ?? null,
         goalValue: a.goalValue, monthlyBudget: a.monthlyBudget, currency: a.currency },
-      rows, today, thresholds: st.thresholds,
+      rows, today, thresholds: st.thresholds, nowHour: lp.hour,
       snapshot: snap ? { accountStatus: snap.accountStatus, paymentIssue: snap.paymentIssue, disapprovedAds: snap.disapprovedAds, activeCampaigns: snap.activeCampaigns } : null,
     });
 

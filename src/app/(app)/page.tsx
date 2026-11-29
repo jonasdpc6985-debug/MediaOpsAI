@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { and, eq, sql } from "drizzle-orm";
-import { ArrowRight, AlertTriangle, CheckCircle2, Clock, Plug, Sparkles } from "lucide-react";
+import { ArrowRight, AlertTriangle, CheckCircle2, Clock, Plug, Sparkles, ShieldCheck, ListChecks, CalendarClock } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getSettings, latestDailyRun } from "@/lib/services/core";
-import { accountOverview } from "@/lib/services/queries";
+import { accountOverview, todayAgenda } from "@/lib/services/queries";
 import { localParts } from "@/lib/domain/dates";
 import { urgencyLabel, lcFirst } from "@/lib/domain/summary";
-import { Card, PageHeader, SeverityBadge, Stat, DemoBadge, Badge, fmtMoney, fmtDateTime, StatusDot } from "@/components/ui";
+import { Card, PageHeader, SeverityBadge, Stat, DemoBadge, Badge, fmtMoney, fmtNum, fmtDateTime, StatusDot, TrafficLight, ScoreRing } from "@/components/ui";
 import { RunRoutineButton } from "@/components/buttons";
 import { seedDemoAction } from "@/app/actions";
 
@@ -38,8 +38,8 @@ export default async function Overview() {
             { n: 2, t: "Cadastre clientes e contas", d: "Nome oficial, apelidos (para o ClickUp), metas e orçamento.", href: "/clientes", icon: CheckCircle2 },
             { n: 3, t: "Rode a primeira análise", d: "Depois disso, a rotina roda sozinha às " + st.routineTime + ".", href: "/contas", icon: Clock },
           ].map((x) => (
-            <Link key={x.n} href={x.href} className="card p-5 hover:border-brand-200 transition-colors">
-              <x.icon className="h-5 w-5 text-brand-500" strokeWidth={1.75} />
+            <Link key={x.n} href={x.href} className="card p-5 hover:border-brand-200 hover:bg-[#131D36] transition-colors">
+              <x.icon className="h-5 w-5 text-[#B79CFF]" strokeWidth={1.8} />
               <p className="mt-3 text-sm font-semibold">{x.n}. {x.t}</p>
               <p className="text-sm text-ink-soft mt-1">{x.d}</p>
             </Link>
@@ -53,7 +53,34 @@ export default async function Overview() {
     );
   }
 
-  const issues = rows.filter((r) => r.openIssues > 0).length;
+  const cur = rows[0]?.account.currency ?? "BRL";
+  const leadRows = rows.filter((r) => r.resultLabel === "leads");
+  const saleRows = rows.filter((r) => r.resultLabel !== "leads");
+  const leadSpend = leadRows.reduce((a, r) => a + r.spend7, 0), leads = leadRows.reduce((a, r) => a + r.leads7, 0);
+  const saleSpend = saleRows.reduce((a, r) => a + r.spend7, 0), revenue = saleRows.reduce((a, r) => a + r.revenue7, 0);
+  const kpi = { spend: rows.reduce((a, r) => a + r.spend7, 0), leads, cpl: leads > 0 ? leadSpend / leads : null, roas: saleSpend > 0 ? revenue / saleSpend : null };
+  const alertCount = rows.filter((r) => r.health.band !== "saudavel").length;
+
+  const byClient = new Map<string, { id: string; name: string; demo: boolean; accounts: number; issues: number; score: number; band: "saudavel" | "atencao" | "critico"; label: string }>();
+  const rank = { saudavel: 0, atencao: 1, critico: 2 } as const;
+  for (const r of rows) {
+    const c = byClient.get(r.client.id) ?? { id: r.client.id, name: r.client.name, demo: r.account.isDemo, accounts: 0, issues: 0, score: 100, band: "saudavel" as const, label: "Saudável" };
+    c.accounts++; c.issues += r.openIssues;
+    if (r.health.score < c.score) c.score = r.health.score;
+    if (rank[r.health.band] > rank[c.band]) { c.band = r.health.band; c.label = r.health.label; }
+    byClient.set(r.client.id, c);
+  }
+  const clientsHealth = [...byClient.values()].sort((a, b) => rank[b.band] - rank[a.band] || a.score - b.score);
+
+  const lpNow = localParts(new Date(), st.timezone);
+  const endOfToday = new Date(Date.now() + ((23 - lpNow.hour) * 60 + (59 - lpNow.minute)) * 60e3);
+  const ag = await todayAgenda(u.id, endOfToday);
+  const todo: { kind: "finding" | "approval" | "task"; client: string; title: string; detail: string; href: string; badge: React.ReactNode }[] = [
+    ...ag.finds.map(({ f, c }) => ({ kind: "finding" as const, client: c.name, title: f.title, detail: f.action, href: `/auditoria?f=${f.id}`, badge: <SeverityBadge s={f.severity} /> })),
+    ...ag.appr.map(({ a, c }) => ({ kind: "approval" as const, client: c?.name ?? "", title: "Aprovar: " + a.what, detail: "Ação aguardando sua decisão", href: "/auditoria", badge: <Badge tone="blue">aprovação</Badge> })),
+    ...ag.tasks.map((t) => ({ kind: "task" as const, client: t.listName ?? "", title: t.name, detail: t.dueDate && t.dueDate < new Date() ? `Atrasada — venceu ${fmtDateTime(t.dueDate, st.timezone)}` : "Vence hoje", href: t.url ?? "/tarefas",
+      badge: <Badge tone={t.dueDate && t.dueDate < new Date() ? "red" : "amber"}>{t.dueDate && t.dueDate < new Date() ? "atrasada" : "hoje"}</Badge> })),
+  ];
   const budgetRows = rows.filter((r) => r.account.monthlyBudget);
   return (
     <>
@@ -61,18 +88,59 @@ export default async function Overview() {
         title={`${greet}, ${u.name.split(" ")[0]}`}
         subtitle={run ? (
           <span className="inline-flex items-center gap-2">
-            {run.status === "running" ? <><Clock className="h-4 w-4 text-brand-500" />Análise em andamento desde {fmtDateTime(run.startedAt, st.timezone)}…</>
+            {run.status === "running" ? <><Clock className="h-4 w-4 text-[#B79CFF]" />Análise em andamento desde {fmtDateTime(run.startedAt, st.timezone)}…</>
               : run.status === "failed" ? <><AlertTriangle className="h-4 w-4 text-red-500" />Última rotina falhou ({fmtDateTime(run.startedAt, st.timezone)}): {run.error}</>
               : <><CheckCircle2 className="h-4 w-4 text-emerald-500" />Análise concluída em {fmtDateTime(run.finishedAt, st.timezone)}{!isToday && <Badge tone="amber">resumo de outro dia — ainda não atualizado hoje</Badge>}</>}
           </span>) : `A rotina automática começa às ${st.routineTime} (${st.timezone}).`}
         actions={<div data-tour="run-routine"><RunRoutineButton /></div>}
       />
 
-      <div data-tour="stats" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
-        <Stat label="Contas monitoradas" value={rows.length} hint={`${rows.filter((r) => r.account.lastSyncError).length} com falha de coleta`} />
-        <Stat label="Contas com atenção" value={issues} tone={issues ? "red" : "green"} hint="problemas abertos (média ou maior)" />
-        <Stat label="Tarefas abertas (ClickUp)" value={status("clickup") === "connected" ? openTasks : "—"} hint={status("clickup") === "connected" ? "atribuídas a você" : "ClickUp não conectado"} />
-        <Stat label="Aprovações pendentes" value={pending} tone={pending ? "blue" : undefined} hint="ações aguardando sua decisão" />
+      <div data-tour="stats" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 mb-6">
+        <Stat label="Investimento (7 dias)" value={fmtMoney(kpi.spend, cur)} hint={`${rows.length} contas · ${rows.filter((r) => r.account.lastSyncError).length} com falha de coleta`} />
+        <Stat label="Leads (7 dias)" value={fmtNum(kpi.leads)} hint="soma das contas de leads" />
+        <Stat label="CPL médio" value={kpi.cpl == null ? "—" : fmtMoney(kpi.cpl, cur)} hint="investimento ÷ leads (contas de leads)" />
+        <Stat label="ROAS" value={kpi.roas == null ? "—" : kpi.roas.toFixed(2)} hint="receita atribuída ÷ investimento (vendas)" />
+        <Stat label="Contas em alerta" value={alertCount} tone={alertCount ? "red" : "green"} hint={`${rows.filter((r) => r.health.band === "critico").length} críticas · ${rows.filter((r) => r.health.band === "atencao").length} em atenção`} />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-5 mb-6">
+        <Card className="xl:col-span-3" title={<span className="inline-flex items-center gap-2"><ListChecks className="h-[18px] w-[18px] text-[#B79CFF]" />O que fazer hoje</span>}
+          actions={<span className="flex items-center gap-2"><span className="text-xs text-ink-mute">{todo.length} itens</span><span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">Priorizado pela IA</span></span>}>
+          {todo.length === 0 ? <p className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Nada urgente: sem problemas críticos/altos, aprovações ou tarefas vencendo hoje.</p> : (
+            <ol className="flex flex-col gap-2.5">
+              {todo.map((t, i) => (
+                <li key={i} className="flex items-start gap-3 rounded-xl border border-[#1B2643] bg-surface-deep p-3.5">
+                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-alt">
+                    {t.kind === "finding" ? <AlertTriangle className="h-4 w-4 text-red-600" /> : t.kind === "approval" ? <ShieldCheck className="h-4 w-4 text-[#B79CFF]" /> : <CalendarClock className="h-4 w-4 text-amber-600" />}
+                  </span>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">{t.badge}{t.client && <span className="text-xs text-ink-mute">{t.client}</span>}</div>
+                    <p className="mt-1.5 leading-[1.45] text-ink">{t.title}</p>
+                    <p className="text-[13px] text-ink-soft mt-0.5">{t.detail}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2 self-center">
+                    <Link href={t.href} className="btn-primary min-h-[32px] rounded-[9px] px-3 text-[13px]" target={t.href.startsWith("http") ? "_blank" : undefined}>Abrir</Link>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+
+        <Card className="xl:col-span-2" title="Saúde dos clientes" actions={<Link href="/auditoria" className="text-[13px] link">Abrir auditoria</Link>} pad={false}>
+          <ul className="border-t border-surface-line divide-y divide-[#18223B]">
+            {clientsHealth.map((c) => (
+              <li key={c.id} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-[#131D36]">
+                <ScoreRing score={c.score} band={c.band} size={34} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-[#F1F4FB]">{c.name} {c.demo && <DemoBadge />}</p>
+                  <p className="text-xs text-ink-mute">{c.accounts} conta(s) · {c.issues} problema(s) aberto(s)</p>
+                </div>
+                <TrafficLight band={c.band} label={c.label} />
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-5">
@@ -82,10 +150,10 @@ export default async function Overview() {
           ) : (
             <div>
               <ul className="grid grid-cols-2 gap-2 text-sm mb-5">
-                <li className="rounded-lg bg-surface-alt px-3 py-2"><b>{s.accountsChecked}</b> contas verificadas</li>
-                <li className="rounded-lg bg-surface-alt px-3 py-2"><b className={s.problems ? "text-red-600" : ""}>{s.problems}</b> problemas precisam de atenção</li>
-                <li className="rounded-lg bg-surface-alt px-3 py-2">{s.clickupStatus === "ok" ? <><b>{s.newTasks}</b> tarefas novas no ClickUp</> : <span className="text-ink-soft">ClickUp {s.clickupStatus === "not_connected" ? "não conectado" : "com falha"}</span>}</li>
-                <li className="rounded-lg bg-surface-alt px-3 py-2"><b className="text-emerald-600">{s.opportunities}</b> oportunidades de otimização</li>
+                <li className="rounded-xl border border-[#1B2643] bg-surface-deep px-3 py-2.5"><b className="text-white">{s.accountsChecked}</b> contas verificadas</li>
+                <li className="rounded-xl border border-[#1B2643] bg-surface-deep px-3 py-2.5"><b className={s.problems ? "text-red-600" : "text-white"}>{s.problems}</b> problemas precisam de atenção</li>
+                <li className="rounded-xl border border-[#1B2643] bg-surface-deep px-3 py-2.5">{s.clickupStatus === "ok" ? <><b className="text-white">{s.newTasks}</b> tarefas novas no ClickUp</> : <span className="text-ink-soft">ClickUp {s.clickupStatus === "not_connected" ? "não conectado" : "com falha"}</span>}</li>
+                <li className="rounded-xl border border-[#1B2643] bg-surface-deep px-3 py-2.5"><b className="text-emerald-600">{s.opportunities}</b> oportunidades de otimização</li>
               </ul>
               {s.accountsFailed.length > 0 && <p className="mb-4 text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">{s.accountsFailed.length} conta(s) não foram atualizadas: {s.accountsFailed.map((f) => f.name).join(", ")}. Os dados delas não são recentes.</p>}
               {s.priorities.length > 0 ? (
@@ -94,9 +162,9 @@ export default async function Overview() {
                   <ol className="space-y-2.5">
                     {s.priorities.map((p, i) => (
                       <li key={i} className="flex gap-3">
-                        <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-700">{i + 1}</span>
+                        <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{i + 1}</span>
                         <div className="text-sm">
-                          <p><b>{p.clientName}</b>: {lcFirst(p.title)}. <span className="text-ink-soft">{p.action}</span></p>
+                          <p><b className="text-white">{p.clientName}</b>: {lcFirst(p.title)}. <span className="text-ink-soft">{p.action}</span></p>
                           <div className="mt-1 flex gap-1.5"><SeverityBadge s={p.severity} /><span className="text-xs text-ink-mute">Urgência: {urgencyLabel(p.severity)}</span></div>
                         </div>
                       </li>
@@ -134,14 +202,14 @@ export default async function Overview() {
               <thead><tr>{["Cliente", "Conta", "Planejado", "Realizado", "Média diária", "Projeção", "Desvio"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
               <tbody>
                 {budgetRows.map((r) => (
-                  <tr key={r.account.id} className="hover:bg-surface-alt/50">
-                    <td className="td font-medium">{r.client.name} {r.account.isDemo && <DemoBadge />}</td>
+                  <tr key={r.account.id} className="hover:bg-[#131D36]">
+                    <td className="td font-semibold text-[#F1F4FB]">{r.client.name} {r.account.isDemo && <DemoBadge />}</td>
                     <td className="td text-ink-soft"><Link className="link" href={`/contas/${r.account.id}`}>{r.account.name}</Link></td>
                     <td className="td">{fmtMoney(r.account.monthlyBudget, r.account.currency ?? "BRL")}</td>
                     <td className="td">{fmtMoney(r.mtd, r.account.currency ?? "BRL")}</td>
                     <td className="td">{fmtMoney(r.daily, r.account.currency ?? "BRL")}</td>
                     <td className="td">{fmtMoney(r.projection, r.account.currency ?? "BRL")}</td>
-                    <td className="td">{r.budgetDeviation == null ? "—" : <Badge tone={Math.abs(r.budgetDeviation) <= 0.1 ? "green" : r.budgetDeviation > 0 ? "red" : "amber"}>{r.budgetDeviation > 0 ? "+" : ""}{(r.budgetDeviation * 100).toFixed(0)}%</Badge>}</td>
+                    <td className="td">{r.budgetDeviation == null ? "—" : <Badge tone={Math.abs(r.budgetDeviation) <= 0.1 ? "green" : r.budgetDeviation > 0 ? "red" : "amber"}>{Math.round(r.budgetDeviation * 100) > 0 ? "+" : ""}{Math.round(r.budgetDeviation * 100) === 0 ? 0 : Math.round(r.budgetDeviation * 100)}%</Badge>}</td>
                   </tr>
                 ))}
               </tbody>

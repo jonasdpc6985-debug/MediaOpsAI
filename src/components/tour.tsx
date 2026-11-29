@@ -98,10 +98,10 @@ export function Tour() {
       {hl ? (
         <div className="absolute rounded-xl ring-2 ring-brand-500 transition-all duration-300 pointer-events-none"
           style={{ ...hl, boxShadow: "0 0 0 9999px rgba(15,23,42,0.55)" }} />
-      ) : <div className="absolute inset-0 bg-slate-900/55" />}
-      <div className="absolute w-[380px] max-w-[calc(100vw-32px)] rounded-xl bg-white shadow-2xl border border-surface-line p-5" style={pos} role="dialog">
+      ) : <div className="absolute inset-0 bg-black/70" />}
+      <div className="absolute w-[380px] max-w-[calc(100vw-32px)] rounded-xl bg-surface shadow-pop border border-surface-line p-5" style={pos} role="dialog">
         <div className="flex items-start justify-between gap-3">
-          <p className="flex items-center gap-2 text-xs font-medium text-brand-500"><GraduationCap className="h-4 w-4" />Passo {i + 1} de {STEPS.length}</p>
+          <p className="flex items-center gap-2 text-xs font-semibold text-brand-700"><GraduationCap className="h-4 w-4" />Passo {i + 1} de {STEPS.length}</p>
           <button onClick={close} className="text-ink-mute hover:text-ink" aria-label="Fechar tour"><X className="h-4 w-4" /></button>
         </div>
         <h3 className="mt-2 text-[15px] font-semibold text-ink">{step.title}</h3>

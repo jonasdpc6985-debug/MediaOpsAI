@@ -7,7 +7,8 @@ import { getSettings } from "@/lib/services/core";
 import { getIntegration } from "@/lib/integrations/store";
 import { SEVERITY_ORDER } from "@/lib/domain/audit";
 import { ACTION_LABEL } from "@/lib/services/approvals";
-import { Card, PageHeader, SeverityBadge, DemoBadge, Badge, Empty, fmtDateTime } from "@/components/ui";
+import { Card, PageHeader, SeverityBadge, DemoBadge, Badge, Empty, fmtDateTime, ScoreRing, TrafficLight } from "@/components/ui";
+import { accountOverview } from "@/lib/services/queries";
 import { CreateTaskForm, ApprovalForm } from "@/components/finding-actions";
 import { SyncAccountsButton } from "@/components/buttons";
 import { dismissFindingAction } from "@/app/actions";
@@ -32,6 +33,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
   const approvals = tab === "aprovacoes" ? await db.select().from(schema.approvals).where(eq(schema.approvals.userId, u.id)).orderBy(desc(schema.approvals.createdAt)).limit(100) : [];
   const pendingCount = (await db.select({ id: schema.approvals.id }).from(schema.approvals).where(and(eq(schema.approvals.userId, u.id), eq(schema.approvals.status, "pending")))).length;
   const cuOk = cu?.status === "connected";
+  const health = tab === "abertos" ? (await accountOverview(u.id)).sort((a, b) => a.health.score - b.health.score) : [];
   const q = (o: Record<string, string | undefined>) => "?" + new URLSearchParams(Object.entries({ tab, sev: sp.sev, client: sp.client, ...o }).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
@@ -39,18 +41,37 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
       <PageHeader title="Auditoria Inteligente" subtitle="Cada diagnóstico traz evidências, grau de confiança e risco. Ações de impacto passam por aprovação." actions={<SyncAccountsButton />} />
       <div data-tour="audit-tabs" className="mb-5 flex flex-wrap items-center gap-2">
         {[["abertos", "Problemas abertos"], ["aprovacoes", `Aprovações${pendingCount ? ` (${pendingCount})` : ""}`], ["resolvidos", "Resolvidos/dispensados"]].map(([k, l]) => (
-          <Link key={k} href={`?tab=${k}`} className={clsx("rounded-lg px-3 py-1.5 text-sm", tab === k ? "bg-brand-500 text-white" : "bg-white border border-surface-line text-ink-soft hover:bg-surface-alt")}>{l}</Link>
+          <Link key={k} href={`?tab=${k}`} className={clsx("rounded-full px-3.5 py-1.5 text-sm transition-colors", tab === k ? "bg-brand-50 text-white border border-brand-200" : "bg-surface-alt border border-surface-line text-ink-soft hover:bg-surface-hover hover:text-ink")}>{l}</Link>
         ))}
         {tab !== "aprovacoes" && (
           <div className="ml-auto flex flex-wrap gap-1.5 text-xs">
             {["", "critical", "high", "medium", "opportunity", "low"].map((s) => (
-              <Link key={s} href={q({ sev: s || undefined })} className={clsx("rounded-md px-2 py-1 border", (sp.sev ?? "") === s ? "border-brand-500 text-brand-700 bg-brand-50" : "border-surface-line text-ink-soft bg-white")}>
+              <Link key={s} href={q({ sev: s || undefined })} className={clsx("rounded-full px-2.5 py-1", (sp.sev ?? "") === s ? "bg-brand-500 text-white" : "bg-surface-alt text-ink-soft hover:bg-surface-hover hover:text-ink")}>
                 {{ "": "Todas", critical: "Urgente", high: "Alta", medium: "Média", opportunity: "Oportunidade", low: "Baixa" }[s]}
               </Link>
             ))}
           </div>
         )}
       </div>
+
+      {health.length > 0 && (
+        <div className="mb-5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-mute">Pontuação das contas (0–100)</p>
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {health.map((r) => (
+              <Link key={r.account.id} href={q({ client: sp.client === r.client.id ? undefined : r.client.id })}
+                className={clsx("card flex min-w-[220px] items-center gap-3 px-4 py-3 transition-shadow hover:shadow-pop", sp.client === r.client.id && "ring-2 ring-brand-500/40")}>
+                <ScoreRing score={r.health.score} band={r.health.band} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{r.client.name}</p>
+                  <p className="truncate text-xs text-ink-mute">{r.account.name}</p>
+                  <div className="mt-0.5"><TrafficLight band={r.health.band} label={r.health.label} /></div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {tab !== "aprovacoes" && (fs.length === 0 ? <Card><Empty icon={<ShieldCheck className="h-8 w-8" />} title={tab === "abertos" ? "Nenhum problema aberto" : "Nada aqui ainda"}>A auditoria roda na rotina diária e ao atualizar as contas.</Empty></Card> : (
         <div className="space-y-3">
